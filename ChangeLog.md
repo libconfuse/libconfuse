@@ -14,6 +14,8 @@ All relevant changes to the project are documented in this file.
 
 ### Fixes
 
+* `cfg_print()` did not escape `$` in strings, so a value holding
+  `${VAR}` was expanded when the printed file was read back
 * Issue #189: the `simple.c` example ignored the `cfg_parse()` return
   value and printed half-populated values on a parse error, reported by
   attila-v

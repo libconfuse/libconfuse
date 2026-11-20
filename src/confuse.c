@@ -3460,6 +3460,20 @@ DLLIMPORT int cfg_rmtsec(cfg_t *cfg, const char *name, const char *title)
 	return cfg_opt_rmtsec(cfg_getopt(cfg, name), title);
 }
 
+/* Escape $ too, or ${VAR} is expanded when the file is read back */
+static void cfg_print_quoted(FILE *fp, const unsigned char *data, size_t len)
+{
+	size_t i;
+
+	fputc('"', fp);
+	for (i = 0; i < len; i++) {
+		if (data[i] == '"' || data[i] == '\\' || data[i] == '$')
+			fputc('\\', fp);
+		fputc(data[i], fp);
+	}
+	fputc('"', fp);
+}
+
 /* Quoted if every byte is printable, otherwise hex */
 static void cfg_print_octets(cfg_opt_t *opt, unsigned int index, FILE *fp)
 {
@@ -3479,13 +3493,7 @@ static void cfg_print_octets(cfg_opt_t *opt, unsigned int index, FILE *fp)
 		return;
 	}
 
-	fputc('"', fp);
-	for (i = 0; i < len; i++) {
-		if (data[i] == '"' || data[i] == '\\' || data[i] == '$')
-			fputc('\\', fp);
-		fputc(data[i], fp);
-	}
-	fputc('"', fp);
+	cfg_print_quoted(fp, data, len);
 }
 
 DLLIMPORT int cfg_opt_nprint_var(cfg_opt_t *opt, unsigned int index, FILE *fp)
@@ -3540,17 +3548,7 @@ DLLIMPORT int cfg_opt_nprint_var(cfg_opt_t *opt, unsigned int index, FILE *fp)
 
 	case CFGT_STR:
 		str = cfg_opt_getnstr(opt, index);
-		fprintf(fp, "\"");
-		while (str && *str) {
-			if (*str == '"')
-				fprintf(fp, "\\\"");
-			else if (*str == '\\')
-				fprintf(fp, "\\\\");
-			else
-				fprintf(fp, "%c", *str);
-			str++;
-		}
-		fprintf(fp, "\"");
+		cfg_print_quoted(fp, (const unsigned char *)str, str ? strlen(str) : 0);
 		break;
 
 	case CFGT_BOOL:

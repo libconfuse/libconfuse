@@ -1,5 +1,5 @@
 /* Check that double quotes gets escaped when printing the config with
- * cfg_print. Also backslashes needs to be escaped.
+ * cfg_print. Also backslashes and dollar signs need to be escaped.
  */
 
 #include <stdio.h>
@@ -22,7 +22,7 @@ int main(void)
 
 	/* set a string parameter to a string including a quote character
 	 */
-	cfg_setstr(cfg, "parameter", "text \" with quotes and \\");
+	cfg_setstr(cfg, "parameter", "text \" with quotes and \\ and ${HOME}");
 
 	/* print the config to a temporary file
 	 */
@@ -42,7 +42,7 @@ int main(void)
 	param = cfg_getstr(cfg, "parameter");
 	fail_unless(param);
 
-	fail_unless(strcmp(param, "text \" with quotes and \\") == 0);
+	fail_unless(strcmp(param, "text \" with quotes and \\ and ${HOME}") == 0);
 	cfg_free(cfg);
 
 	return 0;
