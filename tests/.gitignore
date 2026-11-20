@@ -31,6 +31,7 @@ single_title_sections
 searchpath
 parse_buf_filename
 json_lists
+octets
 *.o
 *.log
 *.trs

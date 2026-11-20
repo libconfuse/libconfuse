@@ -6,6 +6,12 @@ All relevant changes to the project are documented in this file.
 [v3.4.1][UNRELEASED]
 --------------------
 
+### Changes
+
+* Add `CFG_OCTETS()` for binary values.  A quoted value is the bytes
+  written, `\x00` included, and an unquoted value is hex, `0x0a0b` or
+  `0a:0b`.  Read it with `cfg_getoctets()`, which returns the length too
+
 ### Fixes
 
 * Issue #189: the `simple.c` example ignored the `cfg_parse()` return

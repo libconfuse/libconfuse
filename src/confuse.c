@@ -74,6 +74,8 @@ extern void cfg_raw_begin(void);
 extern char *cfg_raw_end(void);
 extern int  cfg_raw_active(void);
 extern size_t cfg_raw_tell(void);
+extern size_t cfg_lexer_len(void);
+extern int  cfg_lexer_quoted(void);
 extern void cfg_raw_seek(size_t pos);
 
 static int cfg_parse_internal(cfg_t *cfg, int level, int force_state, cfg_opt_t *force_opt);
@@ -184,6 +186,94 @@ int strcasecmp(const char *s1, const char *s2)
 	return 0;
 }
 #endif
+
+/* The bytes follow the header, with a NUL byte after the last one */
+struct cfg_octets_t {
+	size_t len;
+};
+
+#define octets_data(o) ((unsigned char *)((o) + 1))
+
+static cfg_octets_t *octets_new(const void *data, size_t len)
+{
+	cfg_octets_t *o;
+
+	o = malloc(sizeof(*o) + len + 1);
+	if (!o)
+		return NULL;
+
+	o->len = len;
+	if (data)
+		memcpy(octets_data(o), data, len);
+	octets_data(o)[len] = 0;
+
+	return o;
+}
+
+static int hexval(char c)
+{
+	if (c >= '0' && c <= '9')
+		return c - '0';
+	if (c >= 'a' && c <= 'f')
+		return c - 'a' + 10;
+	if (c >= 'A' && c <= 'F')
+		return c - 'A' + 10;
+	return -1;
+}
+
+/* Parse 0x0102 or 01:02, the latter with one or two digits per byte */
+static cfg_octets_t *octets_parse_hex(const char *str)
+{
+	cfg_octets_t *o;
+	unsigned char *p;
+
+	o = octets_new(NULL, strlen(str) / 2);
+	if (!o)
+		return NULL;
+	p = octets_data(o);
+
+	if (str[0] == '0' && str[1] == 'x') {
+		str += 2;
+		if (!*str)
+			goto fail;
+		while (*str) {
+			int hi = hexval(str[0]), lo = hexval(str[1]);
+
+			if (hi < 0 || lo < 0)
+				goto fail;
+			*p++ = (unsigned char)(hi << 4 | lo);
+			str += 2;
+		}
+	} else {
+		if (!strchr(str, ':'))
+			goto fail;
+		while (1) {
+			int v = hexval(*str++);
+
+			if (v < 0)
+				goto fail;
+			if (*str && *str != ':') {
+				int lo = hexval(*str++);
+
+				if (lo < 0)
+					goto fail;
+				v = v << 4 | lo;
+			}
+			*p++ = (unsigned char)v;
+			if (!*str)
+				break;
+			if (*str++ != ':')
+				goto fail;
+		}
+	}
+
+	o->len = p - octets_data(o);
+	*p = 0;
+	return o;
+fail:
+	free(o);
+	return NULL;
+}
 
 static cfg_opt_t *cfg_getopt_leaf(cfg_t *cfg, const char *name)
 {
@@ -743,6 +833,39 @@ DLLIMPORT char *cfg_getstr(cfg_t *cfg, const char *name)
 	return cfg_getnstr(cfg, name, 0);
 }
 
+DLLIMPORT const unsigned char *cfg_opt_getnoctets(cfg_opt_t *opt, unsigned int index, size_t *len)
+{
+	cfg_octets_t *o = NULL;
+
+	if (len)
+		*len = 0;
+
+	if (!opt || opt->type != CFGT_OCTETS) {
+		errno = EINVAL;
+		return NULL;
+	}
+
+	if (opt->values && index < opt->nvalues)
+		o = opt->values[index]->octets;
+	if (!o)
+		return NULL;
+
+	if (len)
+		*len = o->len;
+
+	return octets_data(o);
+}
+
+DLLIMPORT const unsigned char *cfg_getnoctets(cfg_t *cfg, const char *name, unsigned int index, size_t *len)
+{
+	return cfg_opt_getnoctets(cfg_getopt(cfg, name), index, len);
+}
+
+DLLIMPORT const unsigned char *cfg_getoctets(cfg_t *cfg, const char *name, size_t *len)
+{
+	return cfg_getnoctets(cfg, name, 0, len);
+}
+
 DLLIMPORT void *cfg_opt_getnptr(cfg_opt_t *opt, unsigned int index)
 {
 	if (!opt || opt->type != CFGT_PTR) {
@@ -1097,6 +1220,7 @@ static void cfg_init_defaults(cfg_t *cfg)
 
 				case CFGT_FUNC:
 				case CFGT_PTR:
+				case CFGT_OCTETS:
 					break;
 
 				default:
@@ -1176,8 +1300,11 @@ static int cfg_int_radix(const char *value, const char **digits)
 	return radix;
 }
 
-DLLIMPORT cfg_value_t *cfg_setopt(cfg_t *cfg, cfg_opt_t *opt, const char *value)
+/* The length and quoting of value only matter for CFGT_OCTETS */
+static cfg_value_t *cfg_setopt_internal(cfg_t *cfg, cfg_opt_t *opt, const char *value,
+					size_t len, int quoted)
 {
+	cfg_octets_t *o;
 	cfg_value_t *val = NULL;
 	const char *s;
 	char *endptr;
@@ -1569,6 +1696,29 @@ DLLIMPORT cfg_value_t *cfg_setopt(cfg_t *cfg, cfg_opt_t *opt, const char *value)
 		val->ptr = p;
 		break;
 
+	case CFGT_OCTETS:
+		if (!value) {
+			errno = EINVAL;
+			return NULL;
+		}
+
+		if (quoted) {
+			o = octets_new(value, len);
+			if (!o)
+				return NULL;
+		} else {
+			o = octets_parse_hex(value);
+			if (!o) {
+				cfg_error(cfg, _("invalid hex value '%s' for option '%s', quote text values"),
+					  value, opt->name);
+				return NULL;
+			}
+		}
+
+		free(val->octets);
+		val->octets = o;
+		break;
+
 	default:
 		cfg_error(cfg, "internal error in cfg_setopt(%s, %s)", opt->name, (value) ? (value) : "NULL");
 		return NULL;
@@ -1577,6 +1727,17 @@ DLLIMPORT cfg_value_t *cfg_setopt(cfg_t *cfg, cfg_opt_t *opt, const char *value)
 	opt->flags |= CFGF_MODIFIED;
 
 	return val;
+}
+
+DLLIMPORT cfg_value_t *cfg_setopt(cfg_t *cfg, cfg_opt_t *opt, const char *value)
+{
+	return cfg_setopt_internal(cfg, opt, value, 0, 0);
+}
+
+/* Set from the last token, keeping NUL bytes in quoted strings */
+static cfg_value_t *cfg_setopt_token(cfg_t *cfg, cfg_opt_t *opt)
+{
+	return cfg_setopt_internal(cfg, opt, cfg_yylval, cfg_lexer_len(), cfg_lexer_quoted());
 }
 
 DLLIMPORT int cfg_opt_setmulti(cfg_t *cfg, cfg_opt_t *opt, unsigned int nvalues, char **values)
@@ -1929,7 +2090,7 @@ static int cfg_parse_internal(cfg_t *cfg, int level, int force_state, cfg_opt_t 
 				goto error;
 			}
 
-			if (cfg_setopt(cfg, opt, cfg_yylval) == NULL)
+			if (cfg_setopt_token(cfg, opt) == NULL)
 				goto error;
 
 			if (opt && opt->validcb && (*opt->validcb) (cfg, opt) != 0)
@@ -1966,7 +2127,7 @@ static int cfg_parse_internal(cfg_t *cfg, int level, int force_state, cfg_opt_t 
 					goto error;
 				}
 
-				if (cfg_setopt(cfg, opt, cfg_yylval) == NULL)
+				if (cfg_setopt_token(cfg, opt) == NULL)
 					goto error;
 				if (opt && opt->validcb && (*opt->validcb) (cfg, opt) != 0)
 					goto error;
@@ -2467,6 +2628,8 @@ DLLIMPORT int cfg_free_value(cfg_opt_t *opt)
 		for (i = 0; i < opt->nvalues; i++) {
 			if (opt->type == CFGT_STR) {
 				free((void *)opt->values[i]->string);
+			} else if (opt->type == CFGT_OCTETS) {
+				free(opt->values[i]->octets);
 			} else if (opt->type == CFGT_SEC || opt->type == CFGT_RAWSEC) {
 				opt->values[i]->section->path = NULL; /* Global search path */
 				cfg_free(opt->values[i]->section);
@@ -3049,6 +3212,43 @@ DLLIMPORT int cfg_setstr(cfg_t *cfg, const char *name, const char *value)
 	return cfg_setnstr(cfg, name, value, 0);
 }
 
+DLLIMPORT int cfg_opt_setnoctets(cfg_opt_t *opt, const void *data, size_t len, unsigned int index)
+{
+	cfg_octets_t *o;
+	cfg_value_t *val;
+
+	if (!opt || opt->type != CFGT_OCTETS || (!data && len)) {
+		errno = EINVAL;
+		return CFG_FAIL;
+	}
+
+	o = octets_new(data, len);
+	if (!o)
+		return CFG_FAIL;
+
+	val = cfg_opt_getval(opt, index);
+	if (!val) {
+		free(o);
+		return CFG_FAIL;
+	}
+
+	free(val->octets);
+	val->octets = o;
+	opt->flags |= CFGF_MODIFIED;
+
+	return CFG_SUCCESS;
+}
+
+DLLIMPORT int cfg_setnoctets(cfg_t *cfg, const char *name, const void *data, size_t len, unsigned int index)
+{
+	return cfg_opt_setnoctets(cfg_getopt(cfg, name), data, len, index);
+}
+
+DLLIMPORT int cfg_setoctets(cfg_t *cfg, const char *name, const void *data, size_t len)
+{
+	return cfg_setnoctets(cfg, name, data, len, 0);
+}
+
 static int cfg_addlist_internal(cfg_opt_t *opt, unsigned int nvalues, va_list ap)
 {
 	int result = CFG_FAIL;
@@ -3120,7 +3320,8 @@ DLLIMPORT int cfg_setlist(cfg_t *cfg, const char *name, unsigned int nvalues, ..
 	va_list ap;
 	cfg_opt_t *opt = cfg_getopt(cfg, name);
 
-	if (!opt || !is_set(CFGF_LIST, opt->flags)) {
+	/* No varargs form for octets, they need a length */
+	if (!opt || !is_set(CFGF_LIST, opt->flags) || opt->type == CFGT_OCTETS) {
 		errno = EINVAL;
 		return CFG_FAIL;
 	}
@@ -3138,7 +3339,7 @@ DLLIMPORT int cfg_addlist(cfg_t *cfg, const char *name, unsigned int nvalues, ..
 	va_list ap;
 	cfg_opt_t *opt = cfg_getopt(cfg, name);
 
-	if (!opt || !is_set(CFGF_LIST, opt->flags)) {
+	if (!opt || !is_set(CFGF_LIST, opt->flags) || opt->type == CFGT_OCTETS) {
 		errno = EINVAL;
 		return CFG_FAIL;
 	}
@@ -3259,6 +3460,34 @@ DLLIMPORT int cfg_rmtsec(cfg_t *cfg, const char *name, const char *title)
 	return cfg_opt_rmtsec(cfg_getopt(cfg, name), title);
 }
 
+/* Quoted if every byte is printable, otherwise hex */
+static void cfg_print_octets(cfg_opt_t *opt, unsigned int index, FILE *fp)
+{
+	const unsigned char *data;
+	size_t i, len;
+
+	data = cfg_opt_getnoctets(opt, index, &len);
+	for (i = 0; i < len; i++) {
+		if (!isprint(data[i]))
+			break;
+	}
+
+	if (i < len) {
+		fputs("0x", fp);
+		for (i = 0; i < len; i++)
+			fprintf(fp, "%02x", data[i]);
+		return;
+	}
+
+	fputc('"', fp);
+	for (i = 0; i < len; i++) {
+		if (data[i] == '"' || data[i] == '\\' || data[i] == '$')
+			fputc('\\', fp);
+		fputc(data[i], fp);
+	}
+	fputc('"', fp);
+}
+
 DLLIMPORT int cfg_opt_nprint_var(cfg_opt_t *opt, unsigned int index, FILE *fp)
 {
 	const char *str;
@@ -3326,6 +3555,10 @@ DLLIMPORT int cfg_opt_nprint_var(cfg_opt_t *opt, unsigned int index, FILE *fp)
 
 	case CFGT_BOOL:
 		fprintf(fp, "%s", cfg_opt_getnbool(opt, index) ? "true" : "false");
+		break;
+
+	case CFGT_OCTETS:
+		cfg_print_octets(opt, index, fp);
 		break;
 
 	case CFGT_NONE:

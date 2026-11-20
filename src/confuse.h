@@ -74,7 +74,8 @@ enum cfg_type_t {
 	CFGT_INT16,  /**< 16-bit signed integer */
 	CFGT_INT32,  /**< 32-bit signed integer */
 	CFGT_UINT8,  /**< 8-bit unsigned integer */
-	CFGT_UINT16  /**< 16-bit unsigned integer */
+	CFGT_UINT16, /**< 16-bit unsigned integer */
+	CFGT_OCTETS  /**< octet string, may hold any byte including NUL */
 };
 typedef enum cfg_type_t cfg_type_t;	/**< A fundamental option type, one of the CFGT_* values */
 
@@ -112,6 +113,7 @@ typedef struct cfg_t cfg_t;			/**< A configuration context (the file or a sectio
 typedef struct cfg_defvalue_t cfg_defvalue_t;	/**< Holds an option's default value */
 typedef int cfg_flag_t;				/**< Option flags, a bitwise OR of CFGF_* values */
 typedef struct cfg_searchpath_t cfg_searchpath_t; /**< An entry in the include search path */
+typedef struct cfg_octets_t cfg_octets_t;	/**< Opaque octet string, see cfg_getoctets() */
 
 /** Function prototype used by CFGT_FUNC options.
  *
@@ -283,6 +285,7 @@ union cfg_value_t {
 	char *string;		/**< string value */
 	cfg_t *section;		/**< section value */
 	void *ptr;		/**< user-defined value */
+	cfg_octets_t *octets;	/**< octet string value */
 };
 
 /** Data structure holding the pointer to a user provided variable
@@ -683,6 +686,34 @@ extern const char __export confuse_author[];    /**< libConfuse author string */
 #define CFG_UINT16_LIST_CB(name, def, flags, cb) __CFG_UINT16_LIST(name, def, flags, NULL, cb)
 /** Initialize a "simple" 16-bit unsigned integer option, svalue is a uint16_t * */
 #define CFG_SIMPLE_UINT16(name, svalue)          __CFG_UINT16(name, 0, CFGF_NONE, svalue, NULL)
+
+#define __CFG_OCTETS(_name, _def, _flags) { \
+	.name = _name, \
+	.type = CFGT_OCTETS, \
+	.flags = _flags, \
+	.def = { .parsed = _def, }, \
+}
+
+/** Initialize an octet string option.
+ *
+ * An octet string holds any sequence of bytes, including NUL.  In the
+ * configuration file a quoted value is taken as the bytes written, with
+ * the usual escapes, e.g. "\\x00".  An unquoted value must be hex, either
+ * 0x followed by an even number of digits or colon separated bytes:
+ * <pre>
+ * id = "port1"
+ * id = 0x01020a
+ * id = 01:02:0a
+ * </pre>
+ *
+ * @param name  name of the option
+ * @param def   default value, written as in the configuration file,
+ *              e.g. "\"port1\"" or "01:02", or NULL for no default
+ * @param flags option flags, see cfg_init()
+ */
+#define CFG_OCTETS(name, def, flags)       __CFG_OCTETS(name, def, flags)
+/** Initialize an octet string list option, see CFG_OCTETS() */
+#define CFG_OCTETS_LIST(name, def, flags)  __CFG_OCTETS(name, def, flags | CFGF_LIST)
 
 
 
@@ -1213,6 +1244,32 @@ DLLIMPORT uint16_t __export cfg_getnuint16(cfg_t *cfg, const char *name, unsigne
  */
 DLLIMPORT uint16_t __export cfg_getuint16(cfg_t *cfg, const char *name);
 
+/** Returns the value of a CFGT_OCTETS option, given a cfg_opt_t pointer.
+ * @param opt   The option structure (eg, as returned from cfg_getopt())
+ * @param index Index of the value to get, zero based.
+ * @param len   Set to the number of bytes, may be NULL.
+ * @return The bytes at @p index, followed by a NUL byte that is not
+ * counted in @p len, or NULL if unset or on error.
+ * @see cfg_getnoctets
+ */
+DLLIMPORT const unsigned char *__export cfg_opt_getnoctets(cfg_opt_t *opt, unsigned int index, size_t *len);
+/** Indexed version of cfg_getoctets(), used for lists.
+ * @param cfg   The configuration file context.
+ * @param name  The name of the option.
+ * @param index Index of the value to get, zero based.
+ * @param len   Set to the number of bytes, may be NULL.
+ * @see cfg_getoctets
+ */
+DLLIMPORT const unsigned char *__export cfg_getnoctets(cfg_t *cfg, const char *name, unsigned int index, size_t *len);
+/** Returns the value of a CFGT_OCTETS option, same as cfg_getnoctets() with index 0.
+ * @param cfg  The configuration file context.
+ * @param name The name of the option.
+ * @param len  Set to the number of bytes, may be NULL.
+ * @return The bytes, followed by a NUL byte that is not counted in
+ * @p len, or NULL if unset or on error.
+ */
+DLLIMPORT const unsigned char *__export cfg_getoctets(cfg_t *cfg, const char *name, size_t *len);
+
 /** Returns the value of a floating point option, given a cfg_opt_t pointer.
  * @param opt The option structure (eg, as returned from cfg_getopt())
  * @param index Index of the value to get. Zero based.
@@ -1725,6 +1782,32 @@ DLLIMPORT int __export cfg_setuint16(cfg_t *cfg, const char *name, uint16_t valu
  * @return POSIX OK(0), or non-zero on failure.
  */
 DLLIMPORT int __export cfg_setnuint16(cfg_t *cfg, const char *name, uint16_t value, unsigned int index);
+
+/** Set the value of a CFGT_OCTETS option, given a cfg_opt_t pointer.
+ * @param opt   The option structure (eg, as returned from cfg_getopt())
+ * @param data  The bytes to set, copied.
+ * @param len   The number of bytes in @p data.
+ * @param index Index in the value array to modify; must be 0 unless CFGF_LIST is set.
+ * @return POSIX OK(0), or non-zero on failure.
+ */
+DLLIMPORT int __export cfg_opt_setnoctets(cfg_opt_t *opt, const void *data, size_t len, unsigned int index);
+/** Set the value of a CFGT_OCTETS option.
+ * @param cfg   The configuration file context.
+ * @param name  The name of the option.
+ * @param data  The bytes to set, copied.
+ * @param len   The number of bytes in @p data.
+ * @return POSIX OK(0), or non-zero on failure.
+ */
+DLLIMPORT int __export cfg_setoctets(cfg_t *cfg, const char *name, const void *data, size_t len);
+/** Set a value of a CFGT_OCTETS option at a given list index.
+ * @param cfg   The configuration file context.
+ * @param name  The name of the option.
+ * @param data  The bytes to set, copied.
+ * @param len   The number of bytes in @p data.
+ * @param index Index in the value array to modify; must be 0 unless CFGF_LIST is set.
+ * @return POSIX OK(0), or non-zero on failure.
+ */
+DLLIMPORT int __export cfg_setnoctets(cfg_t *cfg, const char *name, const void *data, size_t len, unsigned int index);
 
 /** Set a value of a floating point option.
  *

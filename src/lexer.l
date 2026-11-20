@@ -62,6 +62,8 @@ char *cfg_qstring = NULL;
 static int saved_state;	/* start condition to resume after a string/comment */
 static size_t qstring_index = 0;
 static size_t qstring_len = 0;
+static size_t token_len;	/* length of the last quoted CFGT_STR token */
+static int token_quoted;	/* last CFGT_STR token was a quoted string */
 static void qputc(char ch);
 static void qput(cfg_t *cfg, char skip);
 static void qbeg(int state);
@@ -145,6 +147,8 @@ void cfg_scan_list_end(void);
 }
 <dq_str>\"  { /* saw closing quote - all done */
     BEGIN(saved_state);
+    token_len = qstring_index;
+    token_quoted = 1;
     qputc('\0');
     cfg_yylval = cfg_qstring;
     return CFGT_STR;
@@ -235,6 +239,8 @@ void cfg_scan_list_end(void);
 }
 <sq_str>\' { /* saw closing quote - all done */
     BEGIN(saved_state);
+    token_len = qstring_index;
+    token_quoted = 1;
     qputc('\0');
     cfg_yylval = cfg_qstring;
     return CFGT_STR;
@@ -304,6 +310,7 @@ $\{[^}]*\} {
     qstring_index = 0;
     while(*var)
         qputc(*var++);
+    token_quoted = 0;
     qputc('\0');
     cfg_yylval = cfg_qstring;
     if (e)
@@ -320,10 +327,12 @@ $\{[^}]*\} {
 <list>"]"   { cfg_yylval = yytext; return ']'; }
 <INITIAL>(\/[^ #\"\'\t\n\r={}()+,\/*]|[^ #\"\'\t\n\r={}()+,\*])+ {
     cfg_yylval = yytext;
+    token_quoted = 0;
     return CFGT_STR;
  }
 <list>(\/[^ #\"\'\t\n\r={}()+,\[\]\/*]|[^ #\"\'\t\n\r={}()+,\[\]\*])+ {
     cfg_yylval = yytext;
+    token_quoted = 0;
     return CFGT_STR;
  }
 
@@ -439,6 +448,17 @@ int cfg_lexer_include(cfg_t *cfg, const char *filename)
     cfg_scan_fp_begin(fp);
 
     return CFG_SUCCESS;
+}
+
+/* Length of the last string token, which may hold NUL bytes if quoted */
+size_t cfg_lexer_len(void)
+{
+    return token_len;
+}
+
+int cfg_lexer_quoted(void)
+{
+    return token_quoted;
 }
 
 /* write a character to the quoted string buffer, and reallocate as

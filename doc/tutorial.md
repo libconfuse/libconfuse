@@ -106,6 +106,14 @@ value, use the fixed-width macros instead: `CFG_INT8()`, `CFG_INT16()`,
 `CFG_UINT8()` through `CFG_UINT64()`.  These have the same width on every
 platform and reject out-of-range values while parsing.
 
+A string option cannot hold a NUL byte, and it reads `"0a0b"` and `0a0b`
+as the same four characters.  For binary data, such as a MAC address or
+a key, use `CFG_OCTETS()`.  A quoted value is taken as the bytes written,
+so `"\x00"` is a single NUL byte, and an unquoted value must be hex, as
+`0x0a0b` or `0a:0b`.  Read the value with `cfg_getoctets()`, which also
+returns its length.  `cfg_print()` writes the value back quoted when
+every byte is printable, and as hex otherwise.
+
 But, wait a moment, what if the user specified a negative value for
 "repeat"?  Or a too large positive value?  libConfuse can handle that with
 a so-called validating callback.  We'll come back to this problem in
