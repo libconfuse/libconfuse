@@ -18,6 +18,13 @@ cfg_opt_t opts[] = {
 	CFG_END()
 };
 
+static void ignore_error(cfg_t *cfg, const char *fmt, va_list ap)
+{
+	(void)cfg;
+	(void)fmt;
+	(void)ap;
+}
+
 int main(void)
 {
 	char *buf = "include (\"" SRC_DIR "/a.conf\")\n";
@@ -28,6 +35,13 @@ int main(void)
 	fail_unless(cfg_size(cfg, "sec") == 1);
 	fail_unless(cfg_getint(cfg, "sec|a") == 5);
 	fail_unless(cfg_getint(cfg, "sec|b") == 2);
+	cfg_free(cfg);
+
+	/* Syntax error in the argument list */
+	cfg = cfg_init(opts, CFGF_NONE);
+	fail_unless(cfg);
+	cfg_set_error_function(cfg, ignore_error);
+	fail_unless(cfg_parse_buf(cfg, "include (\"a\" \"b\")\n") == CFG_PARSE_ERROR);
 	cfg_free(cfg);
 
 	return 0;

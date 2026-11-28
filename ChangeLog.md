@@ -28,6 +28,7 @@ All relevant changes to the project are documented in this file.
 * `cfg_setmulti()` dropped the comment of an annotated option
 * With `CFGF_IGNORE_UNKNOWN`, a comment first in an unknown section
   made the parser skip the setting after the section
+* Free function arguments on a syntax error in the argument list
 
 [v3.4][] - 2026-08-16
 ---------------------

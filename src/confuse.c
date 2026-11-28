@@ -2360,6 +2360,7 @@ static int cfg_parse_internal(cfg_t *cfg, int level, int force_state, cfg_opt_t 
 
 error:
 	cfg_scan_list_end();	/* reset scanner if we bailed mid-list */
+	cfg_free_value(&funcopt);
 	if (opttitle)
 		free(opttitle);
 	if (comment)
