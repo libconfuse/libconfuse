@@ -3,7 +3,7 @@ Change Log
 
 All relevant changes to the project are documented in this file.
 
-[v3.4.1][UNRELEASED]
+[v3.5][UNRELEASED]
 --------------------
 
 ### Changes
@@ -11,6 +11,9 @@ All relevant changes to the project are documented in this file.
 * Add `CFG_OCTETS()` for binary values.  A quoted value is the bytes
   written, `\x00` included, and an unquoted value is hex, `0x0a0b` or
   `0a:0b`.  Read it with `cfg_getoctets()`, which returns the length too
+* Add `CFGF_NO_MULTILINE` to reject a newline inside a quoted string,
+  so a missing closing quote is reported on its own line, issue #116,
+  PR #194 by omrzk
 
 ### Fixes
 
@@ -35,6 +38,12 @@ All relevant changes to the project are documented in this file.
   lexer in comment state for the next parse, it is now a parse error
 * `cfg_parse()` and `include()` of a directory made the program exit,
   they now fail with `EISDIR`
+* Error messages gave too high a line number after a comment, each
+  comment line was counted three times, PR #195 by omrzk
+* An error in an included file left the file open, and after ten such
+  errors `include()` failed with "includes nested too deeply", PR #193
+  by memoriaru
+* Fix build with flex 2.6.9 and later, PR #196 by Rudi Heitbaum
 
 [v3.4][] - 2026-08-16
 ---------------------
