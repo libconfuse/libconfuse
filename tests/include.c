@@ -28,6 +28,7 @@ static void ignore_error(cfg_t *cfg, const char *fmt, va_list ap)
 int main(void)
 {
 	char *buf = "include (\"" SRC_DIR "/a.conf\")\n";
+	int i;
 	cfg_t *cfg = cfg_init(opts, CFGF_NONE);
 
 	fail_unless(cfg);
@@ -43,6 +44,20 @@ int main(void)
 	cfg_set_error_function(cfg, ignore_error);
 	fail_unless(cfg_parse_buf(cfg, "include (\"" SRC_DIR "\")\n") == CFG_PARSE_ERROR);
 	fail_unless(cfg_parse(cfg, SRC_DIR) == CFG_FILE_ERROR);
+	cfg_free(cfg);
+
+	/* An error in an included file must not wear out include(), PR #193 */
+	for (i = 0; i < 20; i++) {
+		cfg = cfg_init(opts, CFGF_NONE);
+		fail_unless(cfg);
+		cfg_set_error_function(cfg, ignore_error);
+		fail_unless(cfg_parse_buf(cfg, "include (\"" SRC_DIR "/bad.conf\")\n") == CFG_PARSE_ERROR);
+		fail_unless(strcmp(cfg->filename, "[buf]") == 0);
+		cfg_free(cfg);
+	}
+	cfg = cfg_init(opts, CFGF_NONE);
+	fail_unless(cfg);
+	fail_unless(cfg_parse_buf(cfg, buf) == CFG_SUCCESS);
 	cfg_free(cfg);
 
 	/* Syntax error in the argument list */
