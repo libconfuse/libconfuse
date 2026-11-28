@@ -31,6 +31,7 @@ TESTS            += int_types
 TESTS            += parse_buf_filename
 TESTS            += json_lists
 TESTS            += octets
+TESTS            += singleline_strings
 
 check_PROGRAMS    = $(TESTS)
 
