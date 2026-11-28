@@ -26,6 +26,8 @@ All relevant changes to the project are documented in this file.
   stale `ERANGE` from an earlier call could reject a valid setting as
   out of range, PR #191 by fhgffy
 * `cfg_setmulti()` dropped the comment of an annotated option
+* With `CFGF_IGNORE_UNKNOWN`, a comment first in an unknown section
+  made the parser skip the setting after the section
 
 [v3.4][] - 2026-08-16
 ---------------------

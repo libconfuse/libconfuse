@@ -2296,10 +2296,10 @@ static int cfg_parse_internal(cfg_t *cfg, int level, int force_state, cfg_opt_t 
 				state = force_state >= 10 ? 15 : 0;
 				break;
 			} else if (tok == CFGT_COMMENT) {
-				state = 15;
 				rc = cfg_parse_internal(cfg, level + 1, 15, NULL);
 				if (rc != STATE_CONTINUE)
 					goto error;
+				state = force_state >= 10 ? 15 : 0;
 				break;
 			} else {
 				rc = cfg_parse_internal(cfg, level + 1, 10, NULL);

@@ -154,6 +154,31 @@ int main(void)
 						 { CFGT_STR, "section[0].section_parameter", "gnejs" },
 						 { 0 } }));
 
+	/* A comment first in an unknown section, all three styles */
+	fail_unless(testconfig("unknown { # comment\n"
+			       "}\n"
+			       "parameter = 5\n",
+			       (struct check[]){ { CFGT_STR, "parameter", "5" }, { 0 } }));
+	fail_unless(testconfig("unknown { // comment\n"
+			       "\tunknown_param = 1\n"
+			       "}\n"
+			       "parameter = 5\n",
+			       (struct check[]){ { CFGT_STR, "parameter", "5" }, { 0 } }));
+	fail_unless(testconfig("section known {\n"
+			       "\tunknown { /* comment */ }\n"
+			       "\tsection_parameter = 1\n"
+			       "}\n"
+			       "parameter = 5\n",
+			       (struct check[]){ { CFGT_STR, "section[0].section_parameter", "1" },
+						 { CFGT_STR, "parameter", "5" },
+						 { 0 } }));
+	fail_unless(testconfig("unknown { /* comment */ }\n", NULL));
+
+	/* A stray closing brace after it is still an error */
+	fail_unless(!testconfig("unknown { /* comment */ }\n"
+				"}\n"
+				"parameter = 5\n", NULL));
+
 	return 0;
 }
 
