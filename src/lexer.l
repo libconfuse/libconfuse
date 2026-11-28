@@ -137,6 +137,10 @@ void cfg_scan_list_end(void);
 <comment>"*"+[^*/\n]*   qput(NULL, 0);  /* '*'s not followed by '/'s */
 <comment>\n             qput(cfg, 0);
 <comment>[ \t]*"*"+"/"  return qend(cfg, 1, CFGT_COMMENT);
+<comment><<EOF>> {
+    cfg_error(cfg, _("unterminated comment"));
+    return 0;
+}
 
  /* handle C-style strings
   */

@@ -2,6 +2,13 @@
 #include <stdio.h>
 #include <string.h>
 
+static void ignore_error(cfg_t *cfg, const char *fmt, va_list ap)
+{
+	(void)cfg;
+	(void)fmt;
+	(void)ap;
+}
+
 /*
  * Regression test for issue #150: a comment must be accepted anywhere
  * between two tokens -- inside a list and inline (C-style) -- not only
@@ -39,6 +46,15 @@ int main(void)
 	rc = cfg_parse_buf(cfg, "foo /* here */ = /* and here */ \"bar\"\n");
 	fail_unless(rc == CFG_SUCCESS);
 	fail_unless(strcmp(cfg_getstr(cfg, "foo"), "bar") == 0);
+	cfg_free(cfg);
+
+	/* An unterminated comment is an error, and the next parse is unaffected */
+	cfg = cfg_init(opts, CFGF_NONE);
+	fail_unless(cfg);
+	cfg_set_error_function(cfg, ignore_error);
+	fail_unless(cfg_parse_buf(cfg, "foo = \"bar\"\n/* no end") == CFG_PARSE_ERROR);
+	fail_unless(cfg_parse_buf(cfg, "foo = \"baz\"\n") == CFG_SUCCESS);
+	fail_unless(strcmp(cfg_getstr(cfg, "foo"), "baz") == 0);
 	cfg_free(cfg);
 
 	/* Comment right after the opening brace and between value and comma */

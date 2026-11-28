@@ -31,6 +31,8 @@ All relevant changes to the project are documented in this file.
 * Free function arguments on a syntax error in the argument list
 * `cfg_setlist()` could not take values from the list it replaces, and
   dropped the option comment
+* A file ending inside a `/* comment` parsed without error and left the
+  lexer in comment state for the next parse, it is now a parse error
 
 [v3.4][] - 2026-08-16
 ---------------------
