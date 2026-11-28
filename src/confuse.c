@@ -3320,6 +3320,7 @@ static int cfg_addlist_internal(cfg_opt_t *opt, unsigned int nvalues, va_list ap
 DLLIMPORT int cfg_setlist(cfg_t *cfg, const char *name, unsigned int nvalues, ...)
 {
 	va_list ap;
+	cfg_opt_t old;
 	cfg_opt_t *opt = cfg_getopt(cfg, name);
 
 	/* No varargs form for octets, they need a length */
@@ -3328,10 +3329,15 @@ DLLIMPORT int cfg_setlist(cfg_t *cfg, const char *name, unsigned int nvalues, ..
 		return CFG_FAIL;
 	}
 
-	cfg_free_value(opt);
+	old = *opt;
+	old.comment = NULL;
+	opt->nvalues = 0;
+	opt->values = NULL;
+
 	va_start(ap, nvalues);
 	cfg_addlist_internal(opt, nvalues, ap);
 	va_end(ap);
+	cfg_free_value(&old);
 
 	return CFG_SUCCESS;
 }

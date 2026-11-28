@@ -74,6 +74,14 @@ static void list_string_test(void)
 	fail_unless(cfg_size(cfg, "string") == 3);
 	fail_unless(strcmp(cfg_getnstr(cfg, "string", 0), "baz") == 0);
 
+	/* Reorder the list using its own values */
+	cfg_setlist(cfg, "string", 3, cfg_getnstr(cfg, "string", 2),
+		    cfg_getnstr(cfg, "string", 1), cfg_getnstr(cfg, "string", 0));
+	fail_unless(cfg_size(cfg, "string") == 3);
+	fail_unless(strcmp(cfg_getnstr(cfg, "string", 0), "bar") == 0);
+	fail_unless(strcmp(cfg_getnstr(cfg, "string", 2), "baz") == 0);
+	cfg_setlist(cfg, "string", 3, "baz", "foo", "bar");
+
 	buf = "string += {gaz, 'onk'}";
 	fail_unless(cfg_parse_buf(cfg, buf) == CFG_SUCCESS);
 	fail_unless(cfg_size(cfg, "string") == 5);

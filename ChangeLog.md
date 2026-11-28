@@ -29,6 +29,8 @@ All relevant changes to the project are documented in this file.
 * With `CFGF_IGNORE_UNKNOWN`, a comment first in an unknown section
   made the parser skip the setting after the section
 * Free function arguments on a syntax error in the argument list
+* `cfg_setlist()` could not take values from the list it replaces, and
+  dropped the option comment
 
 [v3.4][] - 2026-08-16
 ---------------------
