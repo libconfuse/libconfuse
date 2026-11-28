@@ -41,6 +41,9 @@
 # ifndef S_ISREG
 #  define S_ISREG(mode) ((mode) & S_IFREG)
 # endif
+# ifndef S_ISDIR
+#  define S_ISDIR(mode) ((mode) & S_IFDIR)
+# endif
 #endif
 
 #include "compat.h"
@@ -70,6 +73,7 @@ extern void cfg_scan_fp_begin(FILE *fp);
 extern void cfg_scan_fp_end(void);
 extern void cfg_scan_list_begin(void);
 extern void cfg_scan_list_end(void);
+extern FILE *cfg_fopen(const char *filename);
 extern void cfg_raw_begin(void);
 extern char *cfg_raw_end(void);
 extern int  cfg_raw_active(void);
@@ -2461,6 +2465,23 @@ check:
 	return NULL;
 }
 
+/* fopen() succeeds on a directory, the flex scanner then exits on read */
+FILE *cfg_fopen(const char *filename)
+{
+	FILE *fp = fopen(filename, "r");
+#ifdef HAVE_SYS_STAT_H
+	struct stat st;
+
+	if (fp && !fstat(fileno(fp), &st) && S_ISDIR(st.st_mode)) {
+		fclose(fp);
+		errno = EISDIR;
+		return NULL;
+	}
+#endif
+
+	return fp;
+}
+
 DLLIMPORT int cfg_parse(cfg_t *cfg, const char *filename)
 {
 	int ret;
@@ -2482,7 +2503,7 @@ DLLIMPORT int cfg_parse(cfg_t *cfg, const char *filename)
 	free(cfg->filename);
 	cfg->filename = fn;
 
-	fp = fopen(cfg->filename, "r");
+	fp = cfg_fopen(cfg->filename);
 	if (!fp)
 		return CFG_FILE_ERROR;
 

@@ -52,6 +52,7 @@
 
 typedef char * YYSTYPE;
 extern YYSTYPE cfg_yylval;
+extern FILE *cfg_fopen(const char *filename);
 
 #define YY_DECL int cfg_yylex ( cfg_t *cfg )
 
@@ -437,7 +438,7 @@ int cfg_lexer_include(cfg_t *cfg, const char *filename)
         }
     }
 
-    fp = fopen(xfilename, "r");
+    fp = cfg_fopen(xfilename);
     if (!fp)
     {
         cfg_error(cfg, "%s: %s", xfilename, strerror(errno));

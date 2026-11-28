@@ -33,6 +33,8 @@ All relevant changes to the project are documented in this file.
   dropped the option comment
 * A file ending inside a `/* comment` parsed without error and left the
   lexer in comment state for the next parse, it is now a parse error
+* `cfg_parse()` and `include()` of a directory made the program exit,
+  they now fail with `EISDIR`
 
 [v3.4][] - 2026-08-16
 ---------------------

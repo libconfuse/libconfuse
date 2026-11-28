@@ -37,6 +37,14 @@ int main(void)
 	fail_unless(cfg_getint(cfg, "sec|b") == 2);
 	cfg_free(cfg);
 
+	/* A directory is not a configuration file */
+	cfg = cfg_init(opts, CFGF_NONE);
+	fail_unless(cfg);
+	cfg_set_error_function(cfg, ignore_error);
+	fail_unless(cfg_parse_buf(cfg, "include (\"" SRC_DIR "\")\n") == CFG_PARSE_ERROR);
+	fail_unless(cfg_parse(cfg, SRC_DIR) == CFG_FILE_ERROR);
+	cfg_free(cfg);
+
 	/* Syntax error in the argument list */
 	cfg = cfg_init(opts, CFGF_NONE);
 	fail_unless(cfg);
