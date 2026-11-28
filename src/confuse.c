@@ -1751,6 +1751,7 @@ DLLIMPORT int cfg_opt_setmulti(cfg_t *cfg, cfg_opt_t *opt, unsigned int nvalues,
 	}
 
 	old = *opt;
+	old.comment = NULL;
 	opt->nvalues = 0;
 	opt->values = NULL;
 

@@ -82,7 +82,9 @@ static void list_string_test(void)
 
 	multi[0] = "bar";
 	multi[1] = "foo";
+	fail_unless(cfg_setcomment(cfg, "string", "note") == CFG_SUCCESS);
 	fail_unless(cfg_setmulti(cfg, "string", 2, multi) == 0);
+	fail_unless(strcmp(cfg_getcomment(cfg, "string"), "note") == 0);
 	fail_unless(cfg_size(cfg, "string") == 2);
 	fail_unless(strcmp(cfg_getnstr(cfg, "string", 0), "bar") == 0);
 	fail_unless(strcmp(cfg_getnstr(cfg, "string", 1), "foo") == 0);

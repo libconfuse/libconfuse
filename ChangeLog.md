@@ -25,6 +25,7 @@ All relevant changes to the project are documented in this file.
 * Reset `errno` before converting `CFG_INT` and `CFG_FLOAT` values, a
   stale `ERANGE` from an earlier call could reject a valid setting as
   out of range, PR #191 by fhgffy
+* `cfg_setmulti()` dropped the comment of an annotated option
 
 [v3.4][] - 2026-08-16
 ---------------------
