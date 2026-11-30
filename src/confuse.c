@@ -232,7 +232,8 @@ static cfg_octets_t *octets_parse_hex(const char *str)
 	cfg_octets_t *o;
 	unsigned char *p;
 
-	o = octets_new(NULL, strlen(str) / 2);
+	/* 1:2:3 is five characters for three bytes, so round up */
+	o = octets_new(NULL, (strlen(str) + 1) / 2);
 	if (!o)
 		return NULL;
 	p = octets_data(o);
