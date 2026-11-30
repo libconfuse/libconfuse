@@ -58,6 +58,14 @@ int main(void)
 	fail_unless(is(cfg, "list", 1, "\0\1", 2));
 	fail_unless(is(cfg, "list", 2, "y'z", 3));
 
+	/* One digit per byte needs more room than half the text length */
+	cfg2 = cfg_init(opts, CFGF_NONE);
+	fail_unless(cfg_parse_buf(cfg2, "none = 1:2:3\n"
+					"one = 1:2:3:4:5\n") == CFG_SUCCESS);
+	fail_unless(is(cfg2, "none", 0, "\x01\x02\x03", 3));
+	fail_unless(is(cfg2, "one", 0, "\x01\x02\x03\x04\x05", 5));
+	cfg_free(cfg2);
+
 	/* API setters and the getter on a non-octets type */
 	fail_unless(cfg_setoctets(cfg, "text", "\0\0", 2) == CFG_SUCCESS);
 	fail_unless(is(cfg, "text", 0, "\0\0", 2));
