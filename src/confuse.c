@@ -1085,6 +1085,147 @@ DLLIMPORT int cfg_parse_boolean(const char *s)
 	return CFG_FAIL;
 }
 
+/* Set an option to the default value from its CFG_*() initializer */
+static void cfg_opt_init_default(cfg_t *cfg, cfg_opt_t *opt)
+{
+	/* libConfuse doesn't handle default values for "simple" options */
+	if (opt->simple_value.ptr || is_set(CFGF_NODEFAULT, opt->flags))
+		return;
+
+	if (opt->type != CFGT_SEC && opt->type != CFGT_RAWSEC) {
+		opt->flags |= CFGF_DEFINIT;
+
+		if (is_set(CFGF_LIST, opt->flags) || opt->def.parsed) {
+			int xstate, ret = 0;
+			char *buf;
+			FILE *fp;
+
+			/* If it's a list, but no default value was given,
+			 * keep the option uninitialized.
+			 */
+			buf = opt->def.parsed;
+			if (!buf || !buf[0])
+				return;
+
+			/* setup scanning from the string specified for the
+			 * "default" value, force the correct state and option
+			 */
+
+			if (is_set(CFGF_LIST, opt->flags))
+				/* lists must be surrounded by {braces} */
+				xstate = 3;
+			else if (opt->type == CFGT_FUNC)
+				xstate = 0;
+			else
+				xstate = 2;
+
+			fp = fmemopen(buf, strlen(buf), "r");
+			if (!fp) {
+				/*
+				 * fmemopen() on older GLIBC versions do not accept zero
+				 * length buffers for some reason.  This is a workaround.
+				 */
+				if (strlen(buf) > 0)
+					ret = STATE_ERROR;
+			} else {
+				cfg_scan_fp_begin(fp);
+
+				do {
+					ret = cfg_parse_internal(cfg, 1, xstate, opt);
+					xstate = -1;
+				} while (ret == STATE_CONTINUE);
+
+				cfg_scan_fp_end();
+				fclose(fp);
+			}
+
+			if (ret == STATE_ERROR) {
+				/*
+				 * If there was an error parsing the default string,
+				 * the initialization of the default value could be
+				 * inconsistent or empty. What to do? It's a
+				 * programming error and not an end user input
+				 * error. Lets print a message and abort...
+				 */
+				fprintf(stderr, "Parse error in default value '%s'"
+					" for option '%s'\n", opt->def.parsed, opt->name);
+				fprintf(stderr, "Check your initialization macros and the" " libConfuse documentation\n");
+				abort();
+			}
+		} else {
+			switch (opt->type) {
+			case CFGT_INT:
+				cfg_opt_setnint(opt, opt->def.number, 0);
+				break;
+
+			case CFGT_INT8:
+				cfg_opt_setnint8(opt, (int8_t)opt->def.number, 0);
+				break;
+
+			case CFGT_INT16:
+				cfg_opt_setnint16(opt, (int16_t)opt->def.number, 0);
+				break;
+
+			case CFGT_INT32:
+				cfg_opt_setnint32(opt, (int32_t)opt->def.number, 0);
+				break;
+
+			case CFGT_INT64:
+				cfg_opt_setnint64(opt, opt->def.number, 0);
+				break;
+
+			case CFGT_UINT8:
+				cfg_opt_setnuint8(opt, (uint8_t)opt->def.number, 0);
+				break;
+
+			case CFGT_UINT16:
+				cfg_opt_setnuint16(opt, (uint16_t)opt->def.number, 0);
+				break;
+
+			case CFGT_UINT32:
+				cfg_opt_setnuint32(opt, (uint32_t)opt->def.number, 0);
+				break;
+
+			case CFGT_UINT64:
+				cfg_opt_setnuint64(opt, (uint64_t)opt->def.number, 0);
+				break;
+
+			case CFGT_FLOAT:
+				cfg_opt_setnfloat(opt, opt->def.fpnumber, 0);
+				break;
+
+			case CFGT_BOOL:
+				cfg_opt_setnbool(opt, opt->def.boolean, 0);
+				break;
+
+			case CFGT_STR:
+				cfg_opt_setnstr(opt, opt->def.string, 0);
+				break;
+
+			case CFGT_FUNC:
+			case CFGT_PTR:
+			case CFGT_OCTETS:
+				break;
+
+			default:
+				cfg_error(cfg, "internal error in cfg_init_defaults(%s)", opt->name);
+				break;
+			}
+		}
+
+		/* The default value should only be returned if no value
+		 * is given in the configuration file, so we set the RESET
+		 * flag here. When/If cfg_setopt() is called, the value(s)
+		 * will be freed and the flag unset.
+		 */
+		opt->flags |= CFGF_RESET;
+		opt->flags &= ~CFGF_MODIFIED;
+	} else if (!is_set(CFGF_MULTI, opt->flags)) {
+		cfg_setopt(cfg, opt, NULL);
+		opt->flags |= CFGF_DEFINIT;
+	}
+}
+
 static void cfg_init_defaults(cfg_t *cfg)
 {
 	int i;
@@ -1110,142 +1251,7 @@ static void cfg_init_defaults(cfg_t *cfg)
 			break;
 		}
 
-		/* libConfuse doesn't handle default values for "simple" options */
-		if (cfg->opts[i].simple_value.ptr || is_set(CFGF_NODEFAULT, cfg->opts[i].flags))
-			continue;
-
-		if (cfg->opts[i].type != CFGT_SEC && cfg->opts[i].type != CFGT_RAWSEC) {
-			cfg->opts[i].flags |= CFGF_DEFINIT;
-
-			if (is_set(CFGF_LIST, cfg->opts[i].flags) || cfg->opts[i].def.parsed) {
-				int xstate, ret = 0;
-				char *buf;
-				FILE *fp;
-
-				/* If it's a list, but no default value was given,
-				 * keep the option uninitialized.
-				 */
-				buf = cfg->opts[i].def.parsed;
-				if (!buf || !buf[0])
-					continue;
-
-				/* setup scanning from the string specified for the
-				 * "default" value, force the correct state and option
-				 */
-
-				if (is_set(CFGF_LIST, cfg->opts[i].flags))
-					/* lists must be surrounded by {braces} */
-					xstate = 3;
-				else if (cfg->opts[i].type == CFGT_FUNC)
-					xstate = 0;
-				else
-					xstate = 2;
-
-				fp = fmemopen(buf, strlen(buf), "r");
-				if (!fp) {
-					/*
-					 * fmemopen() on older GLIBC versions do not accept zero
-					 * length buffers for some reason.  This is a workaround.
-					 */
-					if (strlen(buf) > 0)
-						ret = STATE_ERROR;
-				} else {
-					cfg_scan_fp_begin(fp);
-
-					do {
-						ret = cfg_parse_internal(cfg, 1, xstate, &cfg->opts[i]);
-						xstate = -1;
-					} while (ret == STATE_CONTINUE);
-
-					cfg_scan_fp_end();
-					fclose(fp);
-				}
-
-				if (ret == STATE_ERROR) {
-					/*
-					 * If there was an error parsing the default string,
-					 * the initialization of the default value could be
-					 * inconsistent or empty. What to do? It's a
-					 * programming error and not an end user input
-					 * error. Lets print a message and abort...
-					 */
-					fprintf(stderr, "Parse error in default value '%s'"
-						" for option '%s'\n", cfg->opts[i].def.parsed, cfg->opts[i].name);
-					fprintf(stderr, "Check your initialization macros and the" " libConfuse documentation\n");
-					abort();
-				}
-			} else {
-				switch (cfg->opts[i].type) {
-				case CFGT_INT:
-					cfg_opt_setnint(&cfg->opts[i], cfg->opts[i].def.number, 0);
-					break;
-
-				case CFGT_INT8:
-					cfg_opt_setnint8(&cfg->opts[i], (int8_t)cfg->opts[i].def.number, 0);
-					break;
-
-				case CFGT_INT16:
-					cfg_opt_setnint16(&cfg->opts[i], (int16_t)cfg->opts[i].def.number, 0);
-					break;
-
-				case CFGT_INT32:
-					cfg_opt_setnint32(&cfg->opts[i], (int32_t)cfg->opts[i].def.number, 0);
-					break;
-
-				case CFGT_INT64:
-					cfg_opt_setnint64(&cfg->opts[i], cfg->opts[i].def.number, 0);
-					break;
-
-				case CFGT_UINT8:
-					cfg_opt_setnuint8(&cfg->opts[i], (uint8_t)cfg->opts[i].def.number, 0);
-					break;
-
-				case CFGT_UINT16:
-					cfg_opt_setnuint16(&cfg->opts[i], (uint16_t)cfg->opts[i].def.number, 0);
-					break;
-
-				case CFGT_UINT32:
-					cfg_opt_setnuint32(&cfg->opts[i], (uint32_t)cfg->opts[i].def.number, 0);
-					break;
-
-				case CFGT_UINT64:
-					cfg_opt_setnuint64(&cfg->opts[i], (uint64_t)cfg->opts[i].def.number, 0);
-					break;
-
-				case CFGT_FLOAT:
-					cfg_opt_setnfloat(&cfg->opts[i], cfg->opts[i].def.fpnumber, 0);
-					break;
-
-				case CFGT_BOOL:
-					cfg_opt_setnbool(&cfg->opts[i], cfg->opts[i].def.boolean, 0);
-					break;
-
-				case CFGT_STR:
-					cfg_opt_setnstr(&cfg->opts[i], cfg->opts[i].def.string, 0);
-					break;
-
-				case CFGT_FUNC:
-				case CFGT_PTR:
-				case CFGT_OCTETS:
-					break;
-
-				default:
-					cfg_error(cfg, "internal error in cfg_init_defaults(%s)", cfg->opts[i].name);
-					break;
-				}
-			}
-
-			/* The default value should only be returned if no value
-			 * is given in the configuration file, so we set the RESET
-			 * flag here. When/If cfg_setopt() is called, the value(s)
-			 * will be freed and the flag unset.
-			 */
-			cfg->opts[i].flags |= CFGF_RESET;
-			cfg->opts[i].flags &= ~CFGF_MODIFIED;
-		} else if (!is_set(CFGF_MULTI, cfg->opts[i].flags)) {
-			cfg_setopt(cfg, &cfg->opts[i], NULL);
-			cfg->opts[i].flags |= CFGF_DEFINIT;
-		}
+		cfg_opt_init_default(cfg, &cfg->opts[i]);
 	}
 }
 
