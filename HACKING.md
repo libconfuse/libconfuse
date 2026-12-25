@@ -28,6 +28,10 @@ Roughly in the order they need doing:
 3. Bump the library ABI `-version-info` in `src/Makefile.am`, see the rules
    in *Library Versioning* below
 4. Refresh translations: `make -C po update-po`
+   - A plain `make` does not touch the `.po` files, so this is the only
+     step that brings them up to date with the sources
+   - Translate new strings and check the ones `msgmerge` marked `fuzzy`:
+     `msgfmt --statistics -o /dev/null po/sv.po`
 5. Verify the build:
    - `make check` *and* `make distcheck`
    - confirm every CI workflow is green: Linux, macOS, MSYS2, ASan, distcheck
