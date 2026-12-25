@@ -5,6 +5,14 @@ pkgconfigdir     = $(libdir)/pkgconfig
 pkgconfig_DATA   = libconfuse.pc
 doc_DATA         = README.md AUTHORS LICENSE ChangeLog.md
 EXTRA_DIST       = README.md LICENSE ChangeLog.md libconfuse.spec.in libconfuse.spec
+EXTRA_DIST      += contrib/README.md
+EXTRA_DIST      += contrib/emacs/confuse-mode.el
+EXTRA_DIST      += contrib/vim/ftdetect/confuse.vim
+EXTRA_DIST      += contrib/vim/ftplugin/confuse.vim
+EXTRA_DIST      += contrib/vim/syntax/confuse.vim
+EXTRA_DIST      += contrib/vscode/package.json
+EXTRA_DIST      += contrib/vscode/language-configuration.json
+EXTRA_DIST      += contrib/vscode/syntaxes/confuse.tmLanguage.json
 
 EXAMPLES         =
 if ENABLE_EXAMPLES

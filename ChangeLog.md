@@ -15,6 +15,8 @@ All relevant changes to the project are documented in this file.
   The error is reported, the option is reset to its default, and
   `cfg_parse()` returns `CFG_PARSE_ERROR` when done.  Syntax errors
   still end the parse, issue #190
+* Add syntax highlighting for Vim, Emacs, and Visual Studio Code in
+  `contrib/`, issue #156
 * Add `CFGF_NO_MULTILINE` to reject a newline inside a quoted string,
   so a missing closing quote is reported on its own line, issue #116,
   PR #194 by omrzk

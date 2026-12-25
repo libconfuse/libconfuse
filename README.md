@@ -29,6 +29,8 @@ Documentation
   show how to use the "simple" versions of options
 - [cfgtest.c](https://github.com/libconfuse/libconfuse/blob/master/examples/cfgtest.c) and [test.conf](https://github.com/libconfuse/libconfuse/blob/master/examples/test.conf)
   show most of the features of confuse, including lists and functions
+- [contrib/](https://github.com/libconfuse/libconfuse/tree/master/contrib)
+  has syntax highlighting for Vim, Emacs, and Visual Studio Code
 
 Build & Install
 ---------------

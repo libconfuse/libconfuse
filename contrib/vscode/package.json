@@ -1,0 +1,41 @@
+{
+  "name": "libconfuse",
+  "displayName": "libConfuse",
+  "description": "Syntax highlighting for libConfuse configuration files",
+  "version": "1.0.0",
+  "publisher": "libconfuse",
+  "license": "ISC",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/libconfuse/libconfuse"
+  },
+  "engines": {
+    "vscode": "^1.50.0"
+  },
+  "categories": [
+    "Programming Languages"
+  ],
+  "contributes": {
+    "languages": [
+      {
+        "id": "confuse",
+        "aliases": [
+          "libConfuse",
+          "confuse"
+        ],
+        "extensions": [
+          ".cfg",
+          ".conf"
+        ],
+        "configuration": "./language-configuration.json"
+      }
+    ],
+    "grammars": [
+      {
+        "language": "confuse",
+        "scopeName": "source.confuse",
+        "path": "./syntaxes/confuse.tmLanguage.json"
+      }
+    ]
+  }
+}
