@@ -1928,6 +1928,35 @@ static void cfg_handle_deprecated(cfg_t *cfg, cfg_opt_t *opt)
 	}
 }
 
+/* Invalid values skipped so far, see CFGF_IGNORE_ERRORS */
+static unsigned int cfg_skipped_values;
+
+/*
+ * The value just read for opt was rejected.  With CFGF_IGNORE_ERRORS the
+ * option goes back to its default, losing any earlier value from the
+ * file, and the parse goes on.  Returns non-zero if the error is fatal.
+ */
+static int cfg_skip_value(cfg_t *cfg, cfg_opt_t *opt)
+{
+	if (!opt || !is_set(CFGF_IGNORE_ERRORS, cfg->flags))
+		return 1;
+
+	cfg_skipped_values++;
+	if (!opt->simple_value.ptr) {
+		cfg_validate_callback_t validcb = opt->validcb;
+
+		cfg_free_value(opt);
+		opt->flags &= ~(CFGF_RESET | CFGF_MODIFIED);
+
+		/* The default is the program's own, not for validcb to reject */
+		opt->validcb = NULL;
+		cfg_opt_init_default(cfg, opt);
+		opt->validcb = validcb;
+	}
+
+	return 0;
+}
+
 static int cfg_parse_internal(cfg_t *cfg, int level, int force_state, cfg_opt_t *force_opt)
 {
 	int state = 0;
@@ -1939,6 +1968,7 @@ static int cfg_parse_internal(cfg_t *cfg, int level, int force_state, cfg_opt_t 
 
 	int ignore = 0;		/* ignore until this token, traverse parser w/o error */
 	int num_values = 0;	/* number of values found for a list option */
+	int discard = 0;	/* invalid value in list, skip to the end of it */
 	int list_close = '}';	/* closing token expected for the current list, '}' or ']' */
 	int rc;
 	size_t rawmark = 0;	/* capture offset before a func, for include() expansion */
@@ -2091,6 +2121,8 @@ static int cfg_parse_internal(cfg_t *cfg, int level, int force_state, cfg_opt_t 
 			if (opt && is_set(CFGF_LIST, opt->flags) && tok == list_close) {
 				cfg_scan_list_end();
 				state = 0;
+				if (discard)
+					goto skip;
 				if (num_values == 0 && is_set(CFGF_RESET, opt->flags))
 					/* Reset flags was set, and the empty list was
 					 * specified. Free all old values. */
@@ -2103,11 +2135,26 @@ static int cfg_parse_internal(cfg_t *cfg, int level, int force_state, cfg_opt_t 
 				goto error;
 			}
 
-			if (cfg_setopt_token(cfg, opt) == NULL)
-				goto error;
+			if (discard) {
+				state = 4;
+				break;
+			}
 
-			if (opt && opt->validcb && (*opt->validcb) (cfg, opt) != 0)
-				goto error;
+			val = cfg_setopt_token(cfg, opt);
+			if (!val || (opt && opt->validcb && (*opt->validcb) (cfg, opt) != 0)) {
+				/* Too late to skip, the rejected value is
+				 * already in the caller's variable */
+				if (val && opt->simple_value.ptr)
+					goto error;
+
+				if (opt && is_set(CFGF_LIST, opt->flags) &&
+				    is_set(CFGF_IGNORE_ERRORS, cfg->flags)) {
+					discard = 1;
+					state = 4;
+					break;
+				}
+				goto skip;
+			}
 
 			/* Inherit last read comment */
 			cfg_opt_setcomment(opt, comment);
@@ -2140,10 +2187,9 @@ static int cfg_parse_internal(cfg_t *cfg, int level, int force_state, cfg_opt_t 
 					goto error;
 				}
 
-				if (cfg_setopt_token(cfg, opt) == NULL)
-					goto error;
-				if (opt && opt->validcb && (*opt->validcb) (cfg, opt) != 0)
-					goto error;
+				if (cfg_setopt_token(cfg, opt) == NULL ||
+				    (opt && opt->validcb && (*opt->validcb) (cfg, opt) != 0))
+					goto skip;
 				++num_values;
 				state = 0;
 			}
@@ -2155,8 +2201,8 @@ static int cfg_parse_internal(cfg_t *cfg, int level, int force_state, cfg_opt_t 
 			} else if (tok == list_close) {
 				cfg_scan_list_end();
 				state = 0;
-				if (opt && opt->validcb && (*opt->validcb) (cfg, opt) != 0)
-					goto error;
+				if (discard || (opt && opt->validcb && (*opt->validcb) (cfg, opt) != 0))
+					goto skip;
 			} else {
 				cfg_error(cfg, _("unexpected token '%s'"), cfg_yylval);
 				goto error;
@@ -2363,6 +2409,17 @@ static int cfg_parse_internal(cfg_t *cfg, int level, int force_state, cfg_opt_t 
 			cfg_error(cfg, _("Internal error in cfg_parse_internal(), unknown state %d"), state);
 			goto error;
 		}
+		continue;
+	skip:
+		/* An invalid default, force_opt, is a programming error */
+		if (force_opt || cfg_skip_value(cfg, opt))
+			goto error;
+
+		state = 0;
+		discard = 0;
+		if (comment)
+			free(comment);
+		comment = NULL;
 	}
 
 	if (comment)
@@ -2384,6 +2441,7 @@ error:
 
 DLLIMPORT int cfg_parse_fp(cfg_t *cfg, FILE *fp)
 {
+	unsigned int skipped = cfg_skipped_values;
 	int ret;
 
 	if (!cfg || !fp) {
@@ -2400,7 +2458,7 @@ DLLIMPORT int cfg_parse_fp(cfg_t *cfg, FILE *fp)
 	cfg_scan_fp_begin(fp);
 	ret = cfg_parse_internal(cfg, 0, -1, NULL);
 	cfg_scan_fp_end();
-	if (ret == STATE_ERROR)
+	if (ret == STATE_ERROR || cfg_skipped_values != skipped)
 		return CFG_PARSE_ERROR;
 
 	return CFG_SUCCESS;

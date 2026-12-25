@@ -100,6 +100,7 @@ typedef enum cfg_type_t cfg_type_t;	/**< A fundamental option type, one of the C
 #define CFGF_USE_INCLUDE_FUNCTION (1 << 14) /**< add an include() function to the section's options */
 #define CFGF_JSON_LISTS (1 << 15) /**< accept and print JSON-style [ ] as an alternative to { } for lists */
 #define CFGF_NO_MULTILINE (1 << 16) /**< reject unescaped physical newlines in quoted strings */
+#define CFGF_IGNORE_ERRORS (1 << 17) /**< report an invalid value, reset the option to its default, and continue parsing */
 
 /* Return codes from cfg_parse(), cfg_parse_boolean(), and cfg_set*() functions. */
 #define CFG_SUCCESS     0  /**< Success, all OK (POSIX '0') */
@@ -905,6 +906,18 @@ extern const char __export confuse_author[];    /**< libConfuse author string */
  * whenever an unknown option is parsed. Be sure to define an "__unknown"
  * option in each scope that unknown parameters are allowed.
  *
+ * CFGF_IGNORE_ERRORS can be specified to load as much as possible of a
+ * file with invalid values.  A value that cannot be converted to the
+ * type of its option, or that is rejected by a parse or validate
+ * callback, is reported with cfg_error() as usual.  The option is then
+ * reset to its default and parsing continues with the next option.  A
+ * list with an invalid element is reset as a whole.  cfg_parse() still
+ * returns CFG_PARSE_ERROR for such a file.  Syntax errors, a failing
+ * function, and a section rejected by its validate callback always end
+ * the parse.  So does a validate callback that rejects a "simple"
+ * option, CFG_SIMPLE_INT() and friends, since the value is already
+ * stored in the caller's variable.
+ *
  * Call setlocale() before calling this function to localize handling of
  * types, LC_CTYPE, and messages, LC_MESSAGES, since version 2.9:
  * <pre>
@@ -963,7 +976,9 @@ DLLIMPORT char *__export cfg_searchpath(cfg_searchpath_t *path, const char *file
  * @return On success, CFG_SUCCESS is returned. If the file couldn't
  * be opened for reading, CFG_FILE_ERROR is returned. On all other
  * errors, CFG_PARSE_ERROR is returned and cfg_error() was called with
- * a descriptive error message.
+ * a descriptive error message.  Parsing stops at the first error, so
+ * options later in the file keep their defaults, unless cfg_init() was
+ * called with CFGF_IGNORE_ERRORS.
  */
 DLLIMPORT int __export cfg_parse(cfg_t *cfg, const char *filename);
 

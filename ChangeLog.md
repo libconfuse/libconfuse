@@ -11,6 +11,10 @@ All relevant changes to the project are documented in this file.
 * Add `CFG_OCTETS()` for binary values.  A quoted value is the bytes
   written, `\x00` included, and an unquoted value is hex, `0x0a0b` or
   `0a:0b`.  Read it with `cfg_getoctets()`, which returns the length too
+* Add `CFGF_IGNORE_ERRORS` to continue parsing after an invalid value.
+  The error is reported, the option is reset to its default, and
+  `cfg_parse()` returns `CFG_PARSE_ERROR` when done.  Syntax errors
+  still end the parse, issue #190
 * Add `CFGF_NO_MULTILINE` to reject a newline inside a quoted string,
   so a missing closing quote is reported on its own line, issue #116,
   PR #194 by omrzk

@@ -351,6 +351,23 @@ the parsing was successful.  The complete program is now:
 
 @include listing8.c
 
+### Continuing after an invalid value
+
+Parsing stops at the first error.  With the configuration above, a
+negative `repeat` makes `cfg_parse()` return `CFG_PARSE_ERROR`, and the
+options after it in the file are never read.
+
+A program that would rather start with what it can read may pass
+`CFGF_IGNORE_ERRORS` to `cfg_init()`.  An invalid value is still reported,
+but the option is reset to its default and parsing continues with the
+next option.  This applies to values of the wrong type, such as text for
+a `CFG_INT()`, and to values rejected by a callback.  A list with an
+invalid element is reset as a whole.
+
+`cfg_parse()` returns `CFG_PARSE_ERROR` for such a file too, so check
+the return value to tell a clean file from one with skipped values.
+Syntax errors, like a missing brace, always end the parse.
+
 
 Value parsing callback
 ----------------------

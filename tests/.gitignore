@@ -33,6 +33,7 @@ parse_buf_filename
 json_lists
 octets
 singleline_strings
+ignore_errors
 *.o
 *.log
 *.trs
