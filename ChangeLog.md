@@ -32,7 +32,9 @@ All relevant changes to the project are documented in this file.
 * A valid `CFG_INT` or `CFG_FLOAT` value could be rejected as out of
   range, because of a stale `ERANGE` in `errno` from an earlier call
 * `cfg_print()` did not escape `$` in strings, so a value holding
-  `${VAR}` was expanded when the printed file was read back
+  `${VAR}` was expanded when the printed file was read back.  Section
+  titles were not escaped at all, a `"` in one made the printed file
+  fail to parse
 * A file ending inside a `/* comment` left the lexer in comment state
   for the next parse, it is now a parse error
 * `cfg_parse()` and `include()` of a directory made the program exit,
