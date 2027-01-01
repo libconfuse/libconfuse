@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: confuse 3.5\n"
 "Report-Msgid-Bugs-To: https://github.com/libconfuse/libconfuse/issues\n"
-"POT-Creation-Date: 2027-01-01 11:04+0100\n"
+"POT-Creation-Date: 2027-01-01 12:19+0100\n"
 "PO-Revision-Date: 2027-01-01 12:00+0100\n"
 "Last-Translator: Joachim Wiberg <troglobit@gmail.com>\n"
 "Language-Team: German <debian-l10n-german@lists.debian.org>\n"
@@ -18,83 +18,83 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
-#: src/confuse.c:437 src/confuse.c:458 src/confuse.c:3463
+#: src/confuse.c:439 src/confuse.c:460 src/confuse.c:3466
 #, c-format
 msgid "no such option '%s'"
 msgstr "keine solche Option »%s«"
 
-#: src/confuse.c:439
+#: src/confuse.c:441
 #, c-format
 msgid "no sub-section '%s' in '%s'"
 msgstr "kein Unterabschnitt »%s« in »%s«"
 
-#: src/confuse.c:441
+#: src/confuse.c:443
 #, c-format
 msgid "no sub-section title/index for '%s'"
 msgstr "kein Unterabschnitt Titel/Index für »%s«"
 
-#: src/confuse.c:1249
+#: src/confuse.c:1251
 #, c-format
 msgid "duplicate option '%s' not allowed"
 msgstr "doppelte Option »%s« nicht erlaubt"
 
-#: src/confuse.c:1377
+#: src/confuse.c:1379
 #, c-format
 msgid "found duplicate title '%s'"
 msgstr "doppelter Titel »%s« gefunden"
 
-#: src/confuse.c:1410 src/confuse.c:1442 src/confuse.c:1500
+#: src/confuse.c:1412 src/confuse.c:1444 src/confuse.c:1502
 #, c-format
 msgid "invalid integer value for option '%s'"
 msgstr "ungültiger Ganzzahlwert für Option »%s«"
 
-#: src/confuse.c:1415 src/confuse.c:1447 src/confuse.c:1462 src/confuse.c:1505
-#: src/confuse.c:1520
+#: src/confuse.c:1417 src/confuse.c:1449 src/confuse.c:1464 src/confuse.c:1507
+#: src/confuse.c:1522
 #, c-format
 msgid "integer value for option '%s' is out of range"
 msgstr "Ganzzahlwert für Option »%s« ist außerhalb des Abschnitts"
 
-#: src/confuse.c:1492
+#: src/confuse.c:1494
 #, c-format
 msgid "negative value for unsigned option '%s'"
 msgstr "negativer Wert für vorzeichenlose Option »%s«"
 
-#: src/confuse.c:1545
+#: src/confuse.c:1547
 #, c-format
 msgid "invalid floating point value for option '%s'"
 msgstr "ungültiger Fließkommawert für Option »%s«"
 
-#: src/confuse.c:1549
+#: src/confuse.c:1551
 #, c-format
 msgid "floating point value for option '%s' is out of range"
 msgstr "Fließkommawert für Option »%s« ist außerhalb des Abschnitts"
 
-#: src/confuse.c:1691
+#: src/confuse.c:1689
 #, c-format
 msgid "invalid boolean value for option '%s'"
 msgstr "ungültiger Boolean-Wert für Option »%s«"
 
-#: src/confuse.c:1724
+#: src/confuse.c:1722
 #, c-format
 msgid "invalid hex value '%s' for option '%s', quote text values"
 msgstr ""
 "ungültiger Hexadezimalwert »%s« für Option »%s«, Textwerte in "
 "Anführungszeichen setzen"
 
-#: src/confuse.c:1924
+#: src/confuse.c:1922
 #, c-format
 msgid "dropping deprecated configuration option '%s'"
 msgstr "missbilligte Konfigurationsoption »%s« wird verworfen"
 
 # FIXME s/.//
-#: src/confuse.c:1927
+#: src/confuse.c:1925
 #, c-format
 msgid "found deprecated option '%s', please update configuration file."
 msgstr ""
 "missbilligte Option »%s« gefunden, bitte aktualisieren Sie die "
 "Konfigurationsdatei"
 
-#: src/confuse.c:1982
+#: src/confuse.c:1980
 #, c-format
 msgid ""
 "too deeply nested sections (max %d), bailing out to avoid stack exhaustion"
@@ -102,88 +102,88 @@ msgstr ""
 "zu tief verschachtelte Abschnitte (max %d), Abbruch zur Vermeidung von "
 "Stapelüberlauf"
 
-#: src/confuse.c:1998
+#: src/confuse.c:1996
 msgid "premature end of file"
 msgstr "vorzeitiges Ende der Datei"
 
 # http://www.dict.cc/deutsch-englisch/Klammer.html
-#: src/confuse.c:2033
+#: src/confuse.c:2031
 msgid "unexpected closing brace"
 msgstr "unerwartete schließende eckige Klammer"
 
-#: src/confuse.c:2045 src/confuse.c:2134 src/confuse.c:2186 src/confuse.c:2207
-#: src/confuse.c:2346 src/confuse.c:2392
+#: src/confuse.c:2043 src/confuse.c:2132 src/confuse.c:2184 src/confuse.c:2205
+#: src/confuse.c:2344 src/confuse.c:2390
 #, c-format
 msgid "unexpected token '%s'"
 msgstr "unerwartetes Element »%s«"
 
-#: src/confuse.c:2089
+#: src/confuse.c:2087
 #, c-format
 msgid "attempt to append to non-list option '%s'"
 msgstr "Versuch, an die Nicht-Listen-Option »%s« anzuhängen"
 
-#: src/confuse.c:2102
+#: src/confuse.c:2100
 #, c-format
 msgid "missing equal sign after option '%s'"
 msgstr "fehlendes Gleichheitszeichen nach Option »%s«"
 
-#: src/confuse.c:2214
+#: src/confuse.c:2212
 #, c-format
 msgid "missing opening brace for section '%s'"
 msgstr "öffnende geschweifte Klammer für Abschnitt »%s« fehlt"
 
-#: src/confuse.c:2255
+#: src/confuse.c:2253
 #, c-format
 msgid "missing title for section '%s'"
 msgstr "fehlender Titel für Abschnitt »%s«"
 
-#: src/confuse.c:2267
+#: src/confuse.c:2265
 #, c-format
 msgid "missing parenthesis for function '%s'"
 msgstr "runde Klammer für Funktion »%s« fehlt"
 
-#: src/confuse.c:2294 src/confuse.c:2312
+#: src/confuse.c:2292 src/confuse.c:2310
 #, c-format
 msgid "syntax error in call of function '%s'"
 msgstr "Syntaxfehler im Aufruf der Funktion »%s«"
 
-#: src/confuse.c:2409
+#: src/confuse.c:2407
 #, c-format
 msgid "Internal error in cfg_parse_internal(), unknown state %d"
 msgstr "interner Fehler in cfg_parse_internal(), unbekannter Status %d"
 
-#: src/confuse.c:2816
+#: src/confuse.c:2819
 msgid "wrong number of arguments to cfg_include()"
 msgstr "falsche Anzahl von Argumenten für cfg_include()"
 
-#: src/lexer.l:144
+#: src/lexer.l:145
 msgid "unterminated comment"
 msgstr "nicht beendeter Kommentar"
 
-#: src/lexer.l:169 src/lexer.l:190 src/lexer.l:280
+#: src/lexer.l:170 src/lexer.l:191 src/lexer.l:281
 msgid "unterminated string constant"
 msgstr "nicht beendete Zeichenkettenkonstante"
 
-#: src/lexer.l:204
+#: src/lexer.l:205
 #, c-format
 msgid "invalid octal number '%s'"
 msgstr "ungültige Oktalzahl »%s«"
 
-#: src/lexer.l:210
+#: src/lexer.l:211
 #, c-format
 msgid "bad escape sequence '%s'"
 msgstr "falsche Escape-Sequenz »%s«"
 
-#: src/lexer.l:421
+#: src/lexer.l:422
 msgid "includes nested too deeply"
 msgstr "Zu tiefe Verschachtelung von includes"
 
-#: src/lexer.l:434
+#: src/lexer.l:435
 #, c-format
 msgid "%s: Not found in search path"
 msgstr "%s: nicht im Suchpfad gefunden"
 
-#: src/lexer.l:443
+#: src/lexer.l:444
 #, c-format
 msgid "%s: Failed tilde expand"
 msgstr "%s: Expandieren von Tilde fehlgeschlagen"
