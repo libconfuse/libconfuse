@@ -1,4 +1,4 @@
-EXTRA_DIST        = codedocs.css tutorial.md $(TUTORIAL_CSOURCES) \
+EXTRA_DIST        = libconfuse.css alerts.awk tutorial.md $(TUTORIAL_CSOURCES) \
 		    Doxyfile.in Doxyfile img
 
 # Tutorial code listings, embedded in tutorial.md via Doxygen @include.

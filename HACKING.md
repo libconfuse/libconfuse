@@ -59,10 +59,12 @@ library "compatibility level".
 The libConfuse ABI version is specified in `src/Makefile.am` and looks
 like this:
 
-    libconfuse_la_LDFLAGS = -version-info 0:0:0
-                                           \ \ `-- age
-                                            \ `--- revision
-                                             `---- current
+```
+libconfuse_la_LDFLAGS = -version-info 0:0:0
+                                       \ \ `-- age
+                                        \ `--- revision
+                                         `---- current
+```
 
 It must be updated according to the [GNU Libtool recommendations][1]:
 
