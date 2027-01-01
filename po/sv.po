@@ -7,10 +7,10 @@
 #
 msgid ""
 msgstr ""
-"Project-Id-Version: confuse 3.4\n"
+"Project-Id-Version: confuse 3.5\n"
 "Report-Msgid-Bugs-To: https://github.com/libconfuse/libconfuse/issues\n"
-"POT-Creation-Date: 2026-12-25 18:15+0100\n"
-"PO-Revision-Date: 2026-07-19 12:18+0200\n"
+"POT-Creation-Date: 2027-01-01 11:04+0100\n"
+"PO-Revision-Date: 2027-01-01 12:00+0100\n"
 "Last-Translator: Joachim Wiberg <troglobit@gmail.com>\n"
 "Language-Team: Swedish <troglobit@gmail.com>\n"
 "Language: sv\n"
@@ -19,7 +19,7 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
-#: src/confuse.c:437 src/confuse.c:458 src/confuse.c:3399
+#: src/confuse.c:437 src/confuse.c:458 src/confuse.c:3463
 #, c-format
 msgid "no such option '%s'"
 msgstr "finns ingen flagga '%s'"
@@ -34,64 +34,65 @@ msgstr "finns inget avsnitt '%s' i '%s'"
 msgid "no sub-section title/index for '%s'"
 msgstr "finns inget avsnitt med titel/index '%s'"
 
-#: src/confuse.c:1108
+#: src/confuse.c:1249
 #, c-format
 msgid "duplicate option '%s' not allowed"
 msgstr "flaggan '%s' har dubletter"
 
-#: src/confuse.c:1371
+#: src/confuse.c:1377
 #, c-format
 msgid "found duplicate title '%s'"
 msgstr "titeln '%s' har dubletter"
 
-#: src/confuse.c:1404 src/confuse.c:1436 src/confuse.c:1494
+#: src/confuse.c:1410 src/confuse.c:1442 src/confuse.c:1500
 #, c-format
 msgid "invalid integer value for option '%s'"
 msgstr "felaktigt heltalsvärde för flaggan '%s'"
 
-#: src/confuse.c:1409 src/confuse.c:1441 src/confuse.c:1456 src/confuse.c:1499
-#: src/confuse.c:1514
+#: src/confuse.c:1415 src/confuse.c:1447 src/confuse.c:1462 src/confuse.c:1505
+#: src/confuse.c:1520
 #, c-format
 msgid "integer value for option '%s' is out of range"
 msgstr "heltalsvärdet för flaggan '%s' är för stort"
 
-#: src/confuse.c:1486
+#: src/confuse.c:1492
 #, c-format
 msgid "negative value for unsigned option '%s'"
 msgstr "negativt värde för teckenlös flagga '%s'"
 
-#: src/confuse.c:1539
+#: src/confuse.c:1545
 #, c-format
 msgid "invalid floating point value for option '%s'"
 msgstr "felaktigt flyttalsvärde för flaggan '%s'"
 
-#: src/confuse.c:1543
+#: src/confuse.c:1549
 #, c-format
 msgid "floating point value for option '%s' is out of range"
 msgstr "flyttalsvärdet för flaggan '%s' är utanför tillåten gräns"
 
-#: src/confuse.c:1685
+#: src/confuse.c:1691
 #, c-format
 msgid "invalid boolean value for option '%s'"
 msgstr "felaktigt boolskt värde för flaggan '%s'"
 
-#: src/confuse.c:1718
-#, fuzzy, c-format
-#| msgid "invalid integer value for option '%s'"
+#: src/confuse.c:1724
+#, c-format
 msgid "invalid hex value '%s' for option '%s', quote text values"
-msgstr "felaktigt heltalsvärde för flaggan '%s'"
+msgstr ""
+"felaktigt hexadecimalt värde '%s' för flaggan '%s', sätt textvärden inom "
+"citattecken"
 
-#: src/confuse.c:1918
+#: src/confuse.c:1924
 #, c-format
 msgid "dropping deprecated configuration option '%s'"
 msgstr "ignorerar utdaterad konfigurationsflagga '%s'"
 
-#: src/confuse.c:1921
+#: src/confuse.c:1927
 #, c-format
 msgid "found deprecated option '%s', please update configuration file."
 msgstr "utdaterad flagga '%s' hittad, vänligen uppdatera konfigurationsfilen."
 
-#: src/confuse.c:1946
+#: src/confuse.c:1982
 #, c-format
 msgid ""
 "too deeply nested sections (max %d), bailing out to avoid stack exhaustion"
@@ -99,64 +100,62 @@ msgstr ""
 "för djupt nästlade avsnitt (max %d), avbryter för att undvika att stacken "
 "tar slut"
 
-#: src/confuse.c:1962
+#: src/confuse.c:1998
 msgid "premature end of file"
 msgstr "för tidigt filslut"
 
-#: src/confuse.c:1997
+#: src/confuse.c:2033
 msgid "unexpected closing brace"
 msgstr "oväntad avslutande måsvinge"
 
-#: src/confuse.c:2009 src/confuse.c:2096 src/confuse.c:2133 src/confuse.c:2155
-#: src/confuse.c:2294 src/confuse.c:2340
+#: src/confuse.c:2045 src/confuse.c:2134 src/confuse.c:2186 src/confuse.c:2207
+#: src/confuse.c:2346 src/confuse.c:2392
 #, c-format
 msgid "unexpected token '%s'"
 msgstr "oväntat värde '%s'"
 
-#: src/confuse.c:2053
+#: src/confuse.c:2089
 #, c-format
 msgid "attempt to append to non-list option '%s'"
 msgstr "försök att lägga till värden till en icke-lista ('%s')"
 
-#: src/confuse.c:2066
+#: src/confuse.c:2102
 #, c-format
 msgid "missing equal sign after option '%s'"
 msgstr "saknar likamed-tecken efter '%s'"
 
-#: src/confuse.c:2162
+#: src/confuse.c:2214
 #, c-format
 msgid "missing opening brace for section '%s'"
 msgstr "öppningsparentes saknas för sektion '%s'"
 
-#: src/confuse.c:2203
+#: src/confuse.c:2255
 #, c-format
 msgid "missing title for section '%s'"
 msgstr "titel till sektion '%s' saknas"
 
-#: src/confuse.c:2215
+#: src/confuse.c:2267
 #, c-format
 msgid "missing parenthesis for function '%s'"
 msgstr "parentes saknas i anropet till funktionen '%s'"
 
-#: src/confuse.c:2242 src/confuse.c:2260
+#: src/confuse.c:2294 src/confuse.c:2312
 #, c-format
 msgid "syntax error in call of function '%s'"
 msgstr "syntaktiskt fel i anrop till funktionen '%s'"
 
-#: src/confuse.c:2357
+#: src/confuse.c:2409
 #, c-format
 msgid "Internal error in cfg_parse_internal(), unknown state %d"
 msgstr "Internt fel i cfg_parse_internal(), okänt tillstånd %d"
 
-#: src/confuse.c:2752
+#: src/confuse.c:2816
 msgid "wrong number of arguments to cfg_include()"
 msgstr "fel antal argument till cfg_include()"
 
 #: src/lexer.l:144
-#, fuzzy
-#| msgid "unterminated string constant"
 msgid "unterminated comment"
-msgstr "oavslutad teckensträng"
+msgstr "oavslutad kommentar"
 
 #: src/lexer.l:169 src/lexer.l:190 src/lexer.l:280
 msgid "unterminated string constant"

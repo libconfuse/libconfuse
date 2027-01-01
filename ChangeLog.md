@@ -3,8 +3,12 @@ Change Log
 
 All relevant changes to the project are documented in this file.
 
-[v3.5][UNRELEASED]
---------------------
+[v3.5][] - 2027-01-01
+---------------------
+
+> [!IMPORTANT]
+> A file that ends inside a `/* comment` used to load without a word.
+> It is now a parse error.
 
 ### Changes
 
@@ -15,41 +19,36 @@ All relevant changes to the project are documented in this file.
   The error is reported, the option is reset to its default, and
   `cfg_parse()` returns `CFG_PARSE_ERROR` when done.  Syntax errors
   still end the parse, issue #190
-* Add syntax highlighting for Vim, Emacs, and Visual Studio Code in
-  `contrib/`, issue #156
 * Add `CFGF_NO_MULTILINE` to reject a newline inside a quoted string,
   so a missing closing quote is reported on its own line, issue #116,
-  PR #194 by omrzk
+* Add syntax highlighting for Vim, Emacs, and Visual Studio Code in
+  `contrib/`, issue #156
 
 ### Fixes
 
+* Issue #189: the `simple.c` example ignored the `cfg_parse()` return
+  value and printed half-populated values on a parse error
+* Fix build with flex 2.6.9 and later
+* A valid `CFG_INT` or `CFG_FLOAT` value could be rejected as out of
+  range, because of a stale `ERANGE` in `errno` from an earlier call
 * `cfg_print()` did not escape `$` in strings, so a value holding
   `${VAR}` was expanded when the printed file was read back
-* Issue #189: the `simple.c` example ignored the `cfg_parse()` return
-  value and printed half-populated values on a parse error, reported by
-  attila-v
-* Fix `cfg_yylex_destroy()` declaration to match the flex-generated
-  definition, the mismatch traps at runtime on WebAssembly, PR #188 by
-  Bradley McCrorey
-* Reset `errno` before converting `CFG_INT` and `CFG_FLOAT` values, a
-  stale `ERANGE` from an earlier call could reject a valid setting as
-  out of range, PR #191 by fhgffy
-* `cfg_setmulti()` dropped the comment of an annotated option
-* With `CFGF_IGNORE_UNKNOWN`, a comment first in an unknown section
-  made the parser skip the setting after the section
-* Free function arguments on a syntax error in the argument list
-* `cfg_setlist()` could not take values from the list it replaces, and
-  dropped the option comment
-* A file ending inside a `/* comment` parsed without error and left the
-  lexer in comment state for the next parse, it is now a parse error
+* A file ending inside a `/* comment` left the lexer in comment state
+  for the next parse, it is now a parse error
 * `cfg_parse()` and `include()` of a directory made the program exit,
   they now fail with `EISDIR`
+* An error in an included file left the file open and the wrong file
+  name in later error messages.  After ten such errors `include()`
+  failed with "includes nested too deeply"
+* Fix `cfg_yylex_destroy()` declaration to match the flex-generated
+  definition, the mismatch traps at runtime on WebAssembly
+* With `CFGF_IGNORE_UNKNOWN`, a comment first in an unknown section
+  made the parser skip the setting after the section
 * Error messages gave too high a line number after a comment, each
-  comment line was counted three times, PR #195 by omrzk
-* An error in an included file left the file open, and after ten such
-  errors `include()` failed with "includes nested too deeply", PR #193
-  by memoriaru
-* Fix build with flex 2.6.9 and later, PR #196 by Rudi Heitbaum
+  comment line was counted three times
+* `cfg_setmulti()` and `cfg_setlist()` dropped the comment of an
+  annotated option, and `cfg_setlist()` could not take values from the
+  list it replaces
 
 [v3.4][] - 2026-08-16
 ---------------------
@@ -490,7 +489,8 @@ v1.2.2 - 2002-11-27
 * updated the manual
 
 
-[UNRELEASED]: https://github.com/libconfuse/libconfuse/compare/v3.4...HEAD
+[UNRELEASED]: https://github.com/libconfuse/libconfuse/compare/v3.5...HEAD
+[v3.5]:   https://github.com/libconfuse/libconfuse/compare/v3.4...v3.5
 [v3.4]:   https://github.com/libconfuse/libconfuse/compare/v3.3...v3.4
 [v3.3]:   https://github.com/libconfuse/libconfuse/compare/v3.2.2...v3.3
 [v3.2.2]: https://github.com/libconfuse/libconfuse/compare/v3.2.1...v3.2.2
