@@ -1,0 +1,45 @@
+name: API Documentation
+
+# Build the Doxygen HTML and publish it on GitHub Pages,
+# https://libconfuse.github.io/libconfuse/
+on:
+  push:
+    branches:
+      - master
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# Let a running deploy finish, queue at most one more behind it
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  docs:
+    name: Build and publish
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - name: Install dependencies
+        run: |
+          sudo apt-get -y update
+          sudo apt-get -y install doxygen autopoint gettext
+      - uses: actions/checkout@v7
+      - name: Configure
+        run: |
+          ./autogen.sh
+          ./configure
+      - name: Build
+        run: |
+          make -C doc documentation
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: doc/html
+      - uses: actions/deploy-pages@v5
+        id: deploy
