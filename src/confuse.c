@@ -3673,6 +3673,18 @@ static void cfg_indent(FILE *fp, int indent)
 		fprintf(fp, "  ");
 }
 
+/* Section name, and title if it has one, up to the opening brace */
+static void cfg_print_section_name(cfg_opt_t *opt, cfg_t *sec, FILE *fp)
+{
+	const char *title = cfg_title(sec);
+
+	fprintf(fp, "%s ", opt->name);
+	if (is_set(CFGF_TITLE, opt->flags)) {
+		cfg_print_quoted(fp, (const unsigned char *)title, title ? strlen(title) : 0);
+		fputc(' ', fp);
+	}
+}
+
 static int cfg_opt_print_pff_indent(cfg_opt_t *opt, FILE *fp,
 				    cfg_print_filter_func_t pff, int indent, int json)
 {
@@ -3693,10 +3705,8 @@ static int cfg_opt_print_pff_indent(cfg_opt_t *opt, FILE *fp,
 		for (i = 0; i < cfg_opt_size(opt); i++) {
 			sec = cfg_opt_getnsec(opt, i);
 			cfg_indent(fp, indent);
-			if (is_set(CFGF_TITLE, opt->flags))
-				fprintf(fp, "%s \"%s\" {\n", opt->name, cfg_title(sec));
-			else
-				fprintf(fp, "%s {\n", opt->name);
+			cfg_print_section_name(opt, sec, fp);
+			fprintf(fp, "{\n");
 			cfg_print_pff_indent(sec, fp, pff, indent + 1, json);
 			cfg_indent(fp, indent);
 			fprintf(fp, "}\n");
@@ -3708,10 +3718,8 @@ static int cfg_opt_print_pff_indent(cfg_opt_t *opt, FILE *fp,
 		for (i = 0; i < cfg_opt_size(opt); i++) {
 			sec = cfg_opt_getnsec(opt, i);
 			cfg_indent(fp, indent);
-			if (is_set(CFGF_TITLE, opt->flags))
-				fprintf(fp, "%s \"%s\" {%s}\n", opt->name, cfg_title(sec), sec->raw ? sec->raw : "");
-			else
-				fprintf(fp, "%s {%s}\n", opt->name, sec->raw ? sec->raw : "");
+			cfg_print_section_name(opt, sec, fp);
+			fprintf(fp, "{%s}\n", sec->raw ? sec->raw : "");
 		}
 	} else if (opt->type != CFGT_FUNC && opt->type != CFGT_NONE) {
 		if (is_set(CFGF_LIST, opt->flags)) {
