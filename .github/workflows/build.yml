@@ -16,18 +16,24 @@ jobs:
     # Verify we can build on latest Ubuntu with both gcc and clang
     name: ${{ matrix.compiler }}
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     strategy:
       matrix:
         compiler: [gcc, clang]
       fail-fast: false
     env:
-      MAKEFLAGS: -j3
       CC: ${{ matrix.compiler }}
     steps:
       - name: Install dependencies
         run: |
+          # The runners' azure.archive.ubuntu.com mirror intermittently
+          # stalls.  Fail over to the fallback mirror in seconds instead
+          # of grinding through apt's two-minute default timeouts.
+          printf 'Acquire::Retries "3";\nAcquire::http::Timeout "15";\nAcquire::https::Timeout "15";\n' \
+              | sudo tee /etc/apt/apt.conf.d/99-timeout >/dev/null
           sudo apt-get -y update
           sudo apt-get -y install tree doxygen autopoint
+          echo "MAKEFLAGS=-j$(nproc)" >> "$GITHUB_ENV"
       - uses: actions/checkout@v7
       - name: Configure
         run: |
@@ -43,26 +49,34 @@ jobs:
       - name: Run Unit Tests
         run: |
           make check || (cat tests/test-suite.log; false)
-      - name: Upload Test Results
+      - name: Archive test logs
+        if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: libconfuse-test-${{ matrix.compiler }}
-          path: tests/*
+          name: test-logs-${{ matrix.compiler }}
+          path: |
+            tests/*.log
+            tests/*.trs
+          if-no-files-found: warn
+          retention-days: 14
   asan:
     # Run the unit tests under AddressSanitizer + UBSan (LSan ships with
     # ASan on Linux).  -fno-sanitize-recover makes UBSan abort instead of
     # just warn, so latent memory and undefined-behavior errors fail CI.
     name: asan
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     env:
-      MAKEFLAGS: -j3
       CC: clang
       CFLAGS: -fsanitize=address,undefined,implicit-conversion -fno-sanitize-recover=all -fno-omit-frame-pointer -g -O1
     steps:
       - name: Install dependencies
         run: |
+          printf 'Acquire::Retries "3";\nAcquire::http::Timeout "15";\nAcquire::https::Timeout "15";\n' \
+              | sudo tee /etc/apt/apt.conf.d/99-timeout >/dev/null
           sudo apt-get -y update
           sudo apt-get -y install tree doxygen autopoint clang
+          echo "MAKEFLAGS=-j$(nproc)" >> "$GITHUB_ENV"
       - uses: actions/checkout@v7
       - name: Configure
         run: |
@@ -75,13 +89,15 @@ jobs:
     # Verify the release tarball builds, tests, and is self-contained
     name: distcheck
     runs-on: ubuntu-latest
-    env:
-      MAKEFLAGS: -j3
+    timeout-minutes: 15
     steps:
       - name: Install dependencies
         run: |
+          printf 'Acquire::Retries "3";\nAcquire::http::Timeout "15";\nAcquire::https::Timeout "15";\n' \
+              | sudo tee /etc/apt/apt.conf.d/99-timeout >/dev/null
           sudo apt-get -y update
           sudo apt-get -y install tree doxygen autopoint gettext
+          echo "MAKEFLAGS=-j$(nproc)" >> "$GITHUB_ENV"
       - uses: actions/checkout@v7
       - name: Configure
         run: |
@@ -96,6 +112,7 @@ jobs:
     # is exercised even though modern macOS has a native fmemopen, see #147.
     name: macOS ${{ matrix.fmemopen }}
     runs-on: macos-latest
+    timeout-minutes: 15
     strategy:
       matrix:
         include:
@@ -104,13 +121,12 @@ jobs:
           - fmemopen: compat
             confflags: "ac_cv_func_fmemopen=no"
       fail-fast: false
-    env:
-      MAKEFLAGS: -j3
     steps:
       - name: Install dependencies
         run: |
           brew untap aws/tap 2>/dev/null || true
           brew install autoconf automake libtool gettext flex doxygen
+          echo "MAKEFLAGS=-j$(sysctl -n hw.ncpu)" >> "$GITHUB_ENV"
       - uses: actions/checkout@v7
       - name: Configure
         run: |
@@ -125,6 +141,7 @@ jobs:
     # Verify the library builds and tests on Windows via MSYS2/UCRT64, see #172
     name: msys2
     runs-on: windows-latest
+    timeout-minutes: 15
     defaults:
       run:
         shell: msys2 {0}
@@ -152,14 +169,17 @@ jobs:
     # prove CFG_INT64 & co. carry full width and that CFG_INT is unchanged
     name: ilp32
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     env:
-      MAKEFLAGS: -j3
       CC: gcc -m32
     steps:
       - name: Install dependencies
         run: |
+          printf 'Acquire::Retries "3";\nAcquire::http::Timeout "15";\nAcquire::https::Timeout "15";\n' \
+              | sudo tee /etc/apt/apt.conf.d/99-timeout >/dev/null
           sudo apt-get -y update
           sudo apt-get -y install gcc-multilib tree doxygen autopoint gettext
+          echo "MAKEFLAGS=-j$(nproc)" >> "$GITHUB_ENV"
       - uses: actions/checkout@v7
       - name: Configure
         run: |
