@@ -41,7 +41,7 @@ Roughly in the order they need doing:
 8. Push the last commit(s) *and* the tag to GitHub
 
 The tag push triggers the `Release General` workflow, which builds the
-distribution tarballs and the Windows ZIP, and creates the GitHub release
+distribution tarballs and ZIP, and creates the GitHub release
 using the top ChangeLog entry as the release notes.
 
 Afterwards, bump `configure.ac` to the next `X.Y+1-dev` and open a fresh

@@ -7,12 +7,6 @@ an MSYS2 environment.  This is the tested, supported method -- the same
 steps run on every commit, see the "msys2" job in the source tree's
 .github/workflows/build.yml.
 
-The build.bat and hand-written Makefile also in this directory target a
-long-obsolete MinGW toolchain and do not build the bundled fmemopen() and
-reallocarray() replacements that Windows needs, so linking against their
-output fails with undefined references (see issue #172).  They are kept
-only for historical reference -- use the steps below instead.
-
 
 Prerequisites
 -------------

@@ -6,6 +6,12 @@ All relevant changes to the project are documented in this file.
 [UNRELEASED][]
 --------------
 
+### Changes
+
+* Drop the project files for Borland C++ Builder, Dev-C++, Visual C++ 6,
+  Visual Studio .NET, and the old MinGW `build.bat`.  None of them built
+  the current sources.  On Windows, use MSYS2 as described in
+  `windows/mingw/README.TXT`, now included in the tarball
 
 [v3.5][] - 2027-01-01
 ---------------------
