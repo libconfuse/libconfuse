@@ -177,7 +177,7 @@ was first introduced.
   including unknown sub-sections with, in turn, unknown options, are
   now fully ignored
 * Issue #69: New API for creating titled sections at runtime,
-  by Jonas Johansson @jonasj76
+  by Jonas Johansson (jonasj76)
 * Issue #92: Support for option annotation/comments.  Every option can
   now have a comment, which is both read and written from/to file.
   Disabled by default, enable with `CFGF_COMMENTS` flag in `cfg_init()`
@@ -186,8 +186,8 @@ was first introduced.
 ### Fixes
 * Build unit tests statically for easier debugging
 * Issue #21: Major refactor of lexer to fix memory leaks, `cfg_free()`
-  now properly releases all memory.  By Joachim Nilsson @troglobit
-* Issue #64: Fixed MSVC build errors, by George Koskeridis @Gikoskos
+  now properly releases all memory.  By Joachim Nilsson (troglobit)
+* Issue #64: Fixed MSVC build errors, by George Koskeridis (Gikoskos)
 * Issue #65: SIGSEGV when parsed default values are used with include,
   by Dmitri Zhabinski
 * Issue #71: Fix syntax in rpm spec file, for CentOS/RHEL7
