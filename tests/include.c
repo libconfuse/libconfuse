@@ -18,6 +18,18 @@ cfg_opt_t opts[] = {
 	CFG_END()
 };
 
+/* a section that can hold an include() */
+cfg_opt_t inc_opts[] = {
+	CFG_FUNC("include", &cfg_include),
+	CFG_INT("a", 1, CFGF_NONE),
+	CFG_END()
+};
+
+cfg_opt_t reopen_opts[] = {
+	CFG_SEC("sec", inc_opts, CFGF_MULTI | CFGF_TITLE),
+	CFG_END()
+};
+
 static void ignore_error(cfg_t *cfg, const char *fmt, va_list ap)
 {
 	(void)cfg;
@@ -58,6 +70,16 @@ int main(void)
 	cfg = cfg_init(opts, CFGF_NONE);
 	fail_unless(cfg);
 	fail_unless(cfg_parse_buf(cfg, buf) == CFG_SUCCESS);
+	cfg_free(cfg);
+
+	/* An included file may replace the section that includes it, an error
+	 * after that must not touch the freed section */
+	cfg = cfg_init(reopen_opts, CFGF_NONE);
+	fail_unless(cfg);
+	cfg_set_error_function(cfg, ignore_error);
+	fail_unless(cfg_parse_buf(cfg, "sec \"a\" { include (\"" SRC_DIR "/reopen.conf\")\n") == CFG_PARSE_ERROR);
+	fail_unless(strcmp(cfg->filename, "[buf]") == 0);
+	fail_unless(cfg_size(cfg, "sec") == 1);
 	cfg_free(cfg);
 
 	/* Syntax error in the argument list */

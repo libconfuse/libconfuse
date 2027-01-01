@@ -96,6 +96,7 @@ void cfg_scan_fp_end(void);
 void cfg_scan_list_begin(void);
 void cfg_scan_list_end(void);
 void cfg_lexer_include_stack_reset(void);
+void cfg_lexer_include_stack_forget(cfg_t *cfg);
 
 %}
 
@@ -580,11 +581,27 @@ void cfg_lexer_include_stack_reset(void)
 
         --cfg_include_stack_ptr;
         cfg = cfg_include_stack[cfg_include_stack_ptr].cfg;
-        free(cfg->filename);
-        cfg->filename = cfg_include_stack[cfg_include_stack_ptr].filename;
-        cfg->line = cfg_include_stack[cfg_include_stack_ptr].line;
+        if (cfg) {
+            free(cfg->filename);
+            cfg->filename = cfg_include_stack[cfg_include_stack_ptr].filename;
+            cfg->line = cfg_include_stack[cfg_include_stack_ptr].line;
+        } else {
+            free(cfg_include_stack[cfg_include_stack_ptr].filename);
+        }
         fclose(cfg_include_stack[cfg_include_stack_ptr].fp);
         cfg_yypop_buffer_state();
+    }
+}
+
+/* An included file may close the section it was included from and then
+ * replace it, so make sure the reset above does not use a freed section */
+void cfg_lexer_include_stack_forget(cfg_t *cfg)
+{
+    int i;
+
+    for (i = 0; i < cfg_include_stack_ptr; i++) {
+        if (cfg_include_stack[i].cfg == cfg)
+            cfg_include_stack[i].cfg = NULL;
     }
 }
 
