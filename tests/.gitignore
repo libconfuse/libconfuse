@@ -37,3 +37,4 @@ ignore_errors
 *.o
 *.log
 *.trs
+section_root

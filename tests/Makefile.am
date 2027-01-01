@@ -33,6 +33,7 @@ TESTS            += json_lists
 TESTS            += octets
 TESTS            += singleline_strings
 TESTS            += ignore_errors
+TESTS            += section_root
 
 check_PROGRAMS    = $(TESTS)
 

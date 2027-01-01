@@ -84,6 +84,7 @@ extern int  cfg_lexer_quoted(void);
 extern void cfg_raw_seek(size_t pos);
 
 static int cfg_parse_internal(cfg_t *cfg, int level, int force_state, cfg_opt_t *force_opt);
+static void cfg_free_ctx(cfg_t *cfg);
 static void cfg_free_opt_array(cfg_opt_t *opts);
 static int cfg_print_pff_indent(cfg_t *cfg, FILE *fp,
 				cfg_print_filter_func_t fb_pff, int indent, int json);
@@ -1577,7 +1578,7 @@ static cfg_value_t *cfg_setopt_internal(cfg_t *cfg, cfg_opt_t *opt, const char *
 		if (is_set(CFGF_MULTI, opt->flags) || val->section == NULL) {
 			if (val->section) {
 				val->section->path = NULL; /* Global search path */
-				cfg_free(val->section);
+				cfg_free_ctx(val->section);
 			}
 			val->section = calloc(1, sizeof(cfg_t));
 			if (!val->section)
@@ -1633,7 +1634,7 @@ static cfg_value_t *cfg_setopt_internal(cfg_t *cfg, cfg_opt_t *opt, const char *
 		if (is_set(CFGF_MULTI, opt->flags) || val->section == NULL) {
 			if (val->section) {
 				val->section->path = NULL; /* Global search path */
-				cfg_free(val->section);
+				cfg_free_ctx(val->section);
 			}
 			val->section = calloc(1, sizeof(cfg_t));
 			if (!val->section)
@@ -2722,7 +2723,7 @@ DLLIMPORT int cfg_free_value(cfg_opt_t *opt)
 				free(opt->values[i]->octets);
 			} else if (opt->type == CFGT_SEC || opt->type == CFGT_RAWSEC) {
 				opt->values[i]->section->path = NULL; /* Global search path */
-				cfg_free(opt->values[i]->section);
+				cfg_free_ctx(opt->values[i]->section);
 			} else if (opt->type == CFGT_PTR && opt->freecb && opt->values[i]->ptr) {
 				(opt->freecb) (opt->values[i]->ptr);
 			}
@@ -2766,15 +2767,10 @@ static int cfg_free_searchpath(cfg_searchpath_t *p)
 	return CFG_SUCCESS;
 }
 
-DLLIMPORT int cfg_free(cfg_t *cfg)
+/* Free a context, the root or a section, but leave the scanner alone */
+static void cfg_free_ctx(cfg_t *cfg)
 {
 	int i;
-	int isroot = 0;
-
-	if (!cfg) {
-		errno = EINVAL;
-		return CFG_FAIL;
-	}
 
 	if (cfg->comment)
 		free(cfg->comment);
@@ -2785,10 +2781,8 @@ DLLIMPORT int cfg_free(cfg_t *cfg)
 	cfg_free_opt_array(cfg->opts);
 	cfg_free_searchpath(cfg->path);
 
-	if (cfg->name) {
-		isroot = !strcmp(cfg->name, "root");
+	if (cfg->name)
 		free(cfg->name);
-	}
 	if (cfg->title)
 		free(cfg->title);
 	if (cfg->filename)
@@ -2797,8 +2791,19 @@ DLLIMPORT int cfg_free(cfg_t *cfg)
 		free(cfg->raw);
 
 	free(cfg);
-	if (isroot)
-		cfg_yylex_destroy();
+}
+
+DLLIMPORT int cfg_free(cfg_t *cfg)
+{
+	if (!cfg) {
+		errno = EINVAL;
+		return CFG_FAIL;
+	}
+
+	cfg_free_ctx(cfg);
+
+	/* Sections are freed with cfg_free_ctx(), so this is the root */
+	cfg_yylex_destroy();
 
 	return CFG_SUCCESS;
 }
@@ -3498,7 +3503,7 @@ DLLIMPORT int cfg_opt_rmnsec(cfg_opt_t *opt, unsigned int index)
 	}
 	--opt->nvalues;
 
-	cfg_free(val->section);
+	cfg_free_ctx(val->section);
 	free(val);
 
 	return CFG_SUCCESS;

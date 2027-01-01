@@ -35,6 +35,9 @@ All relevant changes to the project are documented in this file.
   `${VAR}` was expanded when the printed file was read back.  Section
   titles were not escaped at all, a `"` in one made the printed file
   fail to parse
+* A section named `root` was taken for the top level when freed, which
+  tore down the scanner in the middle of a parse.  A file repeating the
+  title of such a section crashed the program
 * A file ending inside a `/* comment` left the lexer in comment state
   for the next parse, it is now a parse error
 * `cfg_parse()` and `include()` of a directory made the program exit,
