@@ -56,6 +56,21 @@ int main(void)
 
 	cfg_free(cfg);
 
+	/* The search path belongs to the top level, not to the section */
+	cfg = cfg_init(opts, CFGF_NONE);
+	fail_unless(cfg);
+	fail_unless(cfg_add_searchpath(cfg, SRC_DIR) == CFG_SUCCESS);
+
+	rc = cfg_parse_buf(cfg, config_data);
+	fail_unless(rc == CFG_SUCCESS);
+
+	cfg_rmtsec(cfg, "section", "title_two");
+	fail_unless(cfg_add_searchpath(cfg, ".") == CFG_SUCCESS);
+	rc = cfg_parse_buf(cfg, config_data);
+	fail_unless(rc == CFG_SUCCESS);
+
+	cfg_free(cfg);
+
 	return 0;
 }
 

@@ -1577,10 +1577,8 @@ static cfg_value_t *cfg_setopt_internal(cfg_t *cfg, cfg_opt_t *opt, const char *
 
 	case CFGT_SEC:
 		if (is_set(CFGF_MULTI, opt->flags) || val->section == NULL) {
-			if (val->section) {
-				val->section->path = NULL; /* Global search path */
+			if (val->section)
 				cfg_free_ctx(val->section);
-			}
 			val->section = calloc(1, sizeof(cfg_t));
 			if (!val->section)
 				return NULL;
@@ -1633,10 +1631,8 @@ static cfg_value_t *cfg_setopt_internal(cfg_t *cfg, cfg_opt_t *opt, const char *
 
 	case CFGT_RAWSEC:
 		if (is_set(CFGF_MULTI, opt->flags) || val->section == NULL) {
-			if (val->section) {
-				val->section->path = NULL; /* Global search path */
+			if (val->section)
 				cfg_free_ctx(val->section);
-			}
 			val->section = calloc(1, sizeof(cfg_t));
 			if (!val->section)
 				return NULL;
@@ -2723,7 +2719,6 @@ DLLIMPORT int cfg_free_value(cfg_opt_t *opt)
 			} else if (opt->type == CFGT_OCTETS) {
 				free(opt->values[i]->octets);
 			} else if (opt->type == CFGT_SEC || opt->type == CFGT_RAWSEC) {
-				opt->values[i]->section->path = NULL; /* Global search path */
 				cfg_free_ctx(opt->values[i]->section);
 			} else if (opt->type == CFGT_PTR && opt->freecb && opt->values[i]->ptr) {
 				(opt->freecb) (opt->values[i]->ptr);
@@ -2782,7 +2777,6 @@ static void cfg_free_ctx(cfg_t *cfg)
 		cfg_free_value(&cfg->opts[i]);
 
 	cfg_free_opt_array(cfg->opts);
-	cfg_free_searchpath(cfg->path);
 
 	if (cfg->name)
 		free(cfg->name);
@@ -2803,9 +2797,10 @@ DLLIMPORT int cfg_free(cfg_t *cfg)
 		return CFG_FAIL;
 	}
 
+	/* Sections are freed with cfg_free_ctx(), so this is the root.  It
+	 * owns the search path, which the sections only borrow. */
+	cfg_free_searchpath(cfg->path);
 	cfg_free_ctx(cfg);
-
-	/* Sections are freed with cfg_free_ctx(), so this is the root */
 	cfg_yylex_destroy();
 
 	return CFG_SUCCESS;

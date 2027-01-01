@@ -38,6 +38,8 @@ All relevant changes to the project are documented in this file.
 * A section named `root` was taken for the top level when freed, which
   tore down the scanner in the middle of a parse.  A file repeating the
   title of such a section crashed the program
+* `cfg_rmsec()`, `cfg_rmnsec()` and `cfg_rmtsec()` freed the search
+  path set with `cfg_add_searchpath()` along with the section
 * A file ending inside a `/* comment` left the lexer in comment state
   for the next parse, it is now a parse error
 * `cfg_parse()` and `include()` of a directory made the program exit,
