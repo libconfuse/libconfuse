@@ -22,7 +22,8 @@ Roughly in the order they need doing:
    - Order entries according to importance, most relevant first
    - Date-stamp the top `[vX.Y][UNRELEASED]` heading, point its link at the
      release range (`vX.Y-1...vX.Y`), and open a fresh `[UNRELEASED]` section
-   - The release workflow uses this top entry as the GitHub release notes
+   - The release workflow uses this top entry as the GitHub release notes,
+     preview them with `./doc/mkrel.sh < ChangeLog.md`
 2. Bump the package version in `configure.ac`: `AC_INIT` `X.Y-dev` -> `X.Y`
    (this also sets the `libconfuse.pc` version through `@VERSION@`)
 3. Bump the library ABI `-version-info` in `src/Makefile.am`, see the rules

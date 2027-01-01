@@ -46,8 +46,7 @@ jobs:
           mv *.tar.* *.zip artifacts/
       - name: Extract ChangeLog entry ...
         run: |
-          awk '/-----*/{if (x == 1) exit; x=1;next}x' ChangeLog.md \
-              |head -n -1 > release.md
+          ./doc/mkrel.sh < ChangeLog.md > release.md
           cat release.md
       - uses: ncipollo/release-action@v1
         with:
